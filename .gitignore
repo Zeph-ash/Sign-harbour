@@ -1,0 +1,10 @@
+venv/
+.venv/
+.pytest_cache/
+__pycache__/
+data/logs/session_*.csv
+*.pyc
+.env
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,32 @@
+# Indian Sign Language Recognition System - Dependencies
+
+# Core Computer Vision
+opencv-python>=4.8.0
+mediapipe>=0.10.0
+numpy>=1.24.0
+pillow>=10.0.0
+
+# Pretrained Hugging Face Vision Transformer (ISL Classification)
+torch>=2.1.0
+torchvision>=0.16.0
+transformers>=4.38.0
+
+# Web Backend & UI
+fastapi>=0.110.0
+uvicorn>=0.29.0
+python-multipart>=0.0.9
+
+# Desktop GUI (optional legacy mode via --desktop)
+customtkinter>=5.2.0
+
+# Text-to-Speech (Multi-language)
+pyttsx3>=2.90
+gTTS>=2.5.0
+pygame>=2.5.0
+
+# API / Backend & Utilities
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# Testing
+pytest>=7.4.0

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGN HARBOUR® — Indian Sign Language AI Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Michroma&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Scroll Progress Bar -->
+  <div class="spb" id="scroll-progress"></div>
+
+  <!-- Fixed Glassmorphic Navbar -->
+  <header class="navbar" id="site-navbar">
+    <div class="nav-inner">
+      <a href="#hero" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M16 3C18.5 8.5 23.5 13.5 29 16C23.5 18.5 18.5 23.5 16 29C13.5 23.5 8.5 18.5 3 16C8.5 13.5 13.5 8.5 16 3Z" fill="url(#navGrad)" />
+            <circle cx="16" cy="16" r="4" fill="#ffffff" />
+            <defs>
+              <linearGradient id="navGrad" x1="3" y1="3" x2="29" y2="29" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#7c5cff" />
+                <stop offset="1" stop-color="#5a3bd9" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-name">SIGN HARBOUR</span>
+        <span class="brand-badge">ISL AI</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#studio" class="zl">Live Studio</a>
+        <a href="#guide" class="zl">Supported Signs</a>
+        <a href="#architecture" class="zl">Architecture</a>
+        <a href="#logs" class="zl">Session Logs</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="status-pill" id="nav-ai-pill">
+          <span class="status-dot"></span>
+          <span id="nav-ai-text">Loading HF ViT...</span>
+        </div>
+        <a href="#studio" class="mercury-pill">
+          <span>Launch Studio</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+      <div class="hero-frame">
+        <div class="xfog" aria-hidden="true"></div>
+
+        <!-- 3D Orbital Rings & Pinwheel -->
+        <div class="hero-orbit-stage" aria-hidden="true">
+          <div class="xrg xrg-1"></div>
+          <div class="xrg xrg-2"></div>
+          <div class="xi">
+            <svg viewBox="0 0 120 120" fill="none">
+              <path d="M60 8C67 36 84 53 112 60C84 67 67 84 60 112C53 84 36 67 8 60C36 53 53 36 60 8Z" fill="url(#pinGrad)" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" />
+              <circle cx="60" cy="60" r="14" fill="rgba(255,255,255,0.9)" />
+              <defs>
+                <linearGradient id="pinGrad" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#ffffff" stop-opacity="0.92" />
+                  <stop offset="0.5" stop-color="#c8baff" stop-opacity="0.7" />
+                  <stop offset="1" stop-color="#7c5cff" stop-opacity="0.82" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Floating 3D Feature Podium Cards -->
+        <div class="podium-stage" aria-hidden="true">
+          <div class="dhw-card dhw-left">
+            <span class="dhw-rank">02 · TRACKING</span>
+            <strong>MediaPipe 2-Hand</strong>
+            <small>42 3D Landmarks · Smart ROI Crop</small>
+          </div>
+          <div class="dhw-card dhw-center dhw-gd">
+            <span class="dhw-rank">✦ 01 · PRETRAINED VIT</span>
+            <strong>Hemg / ISL-ViT</strong>
+            <small>35 ISL Classes (A–Z, 1–9) · Zero Training</small>
+          </div>
+          <div class="dhw-card dhw-right">
+            <span class="dhw-rank">03 · VOICE OUTPUT</span>
+            <strong>Multi-Lang TTS</strong>
+            <small>English · Hindi · Tamil Speech</small>
+          </div>
+        </div>
+
+        <!-- Triple Chevron Indicator -->
+        <div class="xc" aria-hidden="true">
+          <svg viewBox="0 0 24 44" fill="none">
+            <path d="M6 8L12 14L18 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="ch-1"/>
+            <path d="M6 18L12 24L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="ch-2"/>
+            <path d="M6 28L12 34L18 28" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="ch-3"/>
+          </svg>
+        </div>
+
+        <div class="hero-center">
+          <div class="hero-kicker">INDIAN SIGN LANGUAGE® · AI VISION STUDIO</div>
+          <h1 class="xw">
+            <span class="wd"><i>SIGN.</i></span>
+            <span class="wd"><i>UNDERSTAND.</i></span>
+            <span class="wd"><i class="shimmer-word">SPEAK.</i></span>
+          </h1>
+          <p class="hero-sub">
+            Real-time two-hand Indian Sign Language translation powered by MediaPipe hand tracking and a pretrained Hugging Face Vision Transformer.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#studio" class="zb primary-grad" id="hero-start-btn">
+              <span>Enter Live Studio</span>
+              <span>→</span>
+            </a>
+            <button type="button" class="zb o" id="hero-upload-btn">
+              <span>Test an ISL Image</span>
+              <span>↗</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-bottom">
+          <div class="hero-bottom-left">
+            <span class="xl-hot">ISL AI · 35 CLASSES</span>
+            <span class="xl-meta">IS 13252 &amp; IS 16333 Ready</span>
+          </div>
+          <a href="#studio" class="scroll-explore">
+            <span>SCROLL TO STUDIO</span>
+            <span class="pu"></span>
+          </a>
+          <div class="hero-bottom-right">
+            <span class="xp"><b>+4 Modes</b> · ViT, Alphabet, Numbers &amp; Sentences</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Recognition Studio Section -->
+    <section class="zs container" id="studio">
+      <div class="section-head zh">
+        <span class="eyebrow">LIVE STUDIO</span>
+        <h2 class="section-title">
+          <span class="wd"><i>Real-time</i></span>
+          <span class="wd"><i>gesture</i></span>
+          <span class="wd"><i>studio.</i></span>
+        </h2>
+        <p class="section-desc">Switch modes seamlessly, hold a sign to build sentences, or drop any ISL image for instant Hugging Face ViT classification.</p>
+      </div>
+
+      <!-- Mode & Language Toolbar -->
+      <div class="studio-toolbar zv">
+        <div class="toolbar-group">
+          <span class="toolbar-label">Recognition Mode</span>
+          <div class="segmented" id="mode-switcher" role="tablist">
+            <button type="button" class="seg-btn active" data-mode="ai_isl">ISL AI (A–Z, 1–9)</button>
+            <button type="button" class="seg-btn" data-mode="alphabet">Alphabet</button>
+            <button type="button" class="seg-btn" data-mode="numbers">Numbers</button>
+            <button type="button" class="seg-btn" data-mode="sentence">Sentence</button>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <span class="toolbar-label">Voice Language</span>
+          <div class="segmented" id="lang-switcher" role="tablist">
+            <button type="button" class="seg-btn active" data-lang="English">English</button>
+            <button type="button" class="seg-btn" data-lang="Hindi">हिन्दी Hindi</button>
+            <button type="button" class="seg-btn" data-lang="Tamil">தமிழ் Tamil</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Studio Bento Grid -->
+      <div class="studio-grid">
+        <!-- Left Card: Camera Feed + Live AI Telemetry -->
+        <div class="fx fx-camera zv">
+          <div class="fsh-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <div class="fsh-title">Live Camera &amp; MediaPipe ROI</div>
+            <div class="fsh-actions">
+              <span class="mini-pill" id="fps-badge">0 FPS</span>
+              <button type="button" class="mini-btn" id="camera-toggle-btn">Pause Cam</button>
+            </div>
+          </div>
+
+          <div class="camera-stage" id="camera-stage">
+            <img id="video-feed" src="/api/video_feed" alt="Live ISL Recognition Webcam Feed" />
+            <div class="camera-offline" id="camera-offline" hidden>
+              <div class="offline-icon">📷</div>
+              <strong id="camera-offline-title">Camera Paused or Unavailable</strong>
+              <p id="camera-offline-msg">Click "Start Cam" above or test any ISL photo on the right.</p>
+              <button type="button" class="zb primary-grad" id="camera-retry-btn">Start Camera</button>
+            </div>
+
+            <div class="live-overlay-badge" id="live-gesture-pill">
+              <span class="pulse-ring"></span>
+              <span id="live-gesture-text">Waiting for hands...</span>
+            </div>
+          </div>
+
+          <!-- Top-3 Probabilities -->
+          <div class="topk-panel">
+            <div class="topk-header">
+              <span>Pretrained ViT Top-3 Confidence</span>
+              <span class="source-tag" id="source-tag">Hemg/Indian-sign-language-classification</span>
+            </div>
+            <div class="topk-bars" id="topk-bars">
+              <div class="topk-empty">Show 1 or 2 hands in front of the camera to see live probability scores.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Sentence Builder + Image Tester -->
+        <div class="studio-side">
+          <!-- Sentence Formation & TTS Card -->
+          <div class="fx zv">
+            <div class="card-top">
+              <span class="zt-tag">CONTINUOUS BUFFER</span>
+              <span class="elapsed-label" id="elapsed-label">0.0s / 10.0s</span>
+            </div>
+            <h3 class="card-h">Sentence &amp; Speech Output</h3>
+
+            <div class="progress-track">
+              <div class="progress-fill" id="record-progress-fill"></div>
+            </div>
+
+            <div class="output-display" id="output-display">
+              Waiting for gestures...
+            </div>
+
+            <div class="chips-row" id="confirmed-chips">
+              <span class="chip-placeholder">Confirmed sign sequence will appear here</span>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="zb primary-grad" id="record-btn">
+                <span id="record-btn-label">▶ Start Recording</span>
+              </button>
+              <button type="button" class="zb" id="speak-btn">🔊 Speak</button>
+              <button type="button" class="zb o" id="clear-btn">Clear</button>
+            </div>
+          </div>
+
+          <!-- Drag & Drop / Upload Image Test Card -->
+          <div class="fx zv">
+            <div class="card-top">
+              <span class="zt-tag">INSTANT PHOTO TEST</span>
+              <span class="mini-pill" id="image-hands-badge">Ready</span>
+            </div>
+            <h3 class="card-h">Upload ISL Image</h3>
+
+            <label class="dropzone" id="image-dropzone" for="image-file-input">
+              <input type="file" id="image-file-input" accept="image/*" hidden />
+              <div class="dropzone-content" id="dropzone-content">
+                <span class="drop-icon">🖼️</span>
+                <strong>Drop an ISL hand sign photo here</strong>
+                <small>or click to browse (.jpg, .png, .webp)</small>
+              </div>
+              <img id="uploaded-preview" class="uploaded-preview" alt="Annotated prediction preview" hidden />
+            </label>
+
+            <div class="image-result-box" id="image-result-box" hidden>
+              <div>
+                <span class="res-kicker">Predicted Sign</span>
+                <strong class="res-label" id="image-pred-label">—</strong>
+              </div>
+              <div class="res-conf-wrap">
+                <span class="res-conf" id="image-pred-conf">0%</span>
+                <small id="image-pred-top3"></small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Supported Signs & Guide Section -->
+    <section class="zs container" id="guide">
+      <div class="section-head zh">
+        <span class="eyebrow">SIGN DICTIONARY</span>
+        <h2 class="section-title">
+          <span class="wd"><i>Supported</i></span>
+          <span class="wd"><i>ISL</i></span>
+          <span class="wd"><i>vocabulary.</i></span>
+        </h2>
+        <p class="section-desc">Browse the 35 pretrained Vision Transformer classes plus built-in daily phrases and numbers.</p>
+      </div>
+
+      <div class="lbx zv">
+        <div class="lbx-head">
+          <div class="segmented" id="guide-tabs">
+            <button type="button" class="seg-btn active" data-guide="ai_isl">ISL AI (35)</button>
+            <button type="button" class="seg-btn" data-guide="sentence">Daily Phrases</button>
+            <button type="button" class="seg-btn" data-guide="alphabet">Alphabets (A–Z)</button>
+            <button type="button" class="seg-btn" data-guide="numbers">Numbers</button>
+          </div>
+          <div class="search-pill-wrap">
+            <input type="search" id="guide-search" class="search-pill" placeholder="Search a letter, number, or phrase..." />
+          </div>
+        </div>
+
+        <div class="guide-grid" id="guide-grid"></div>
+      </div>
+    </section>
+
+    <!-- Architecture Cards (Liquid Lavender Glass) -->
+    <section class="zs container" id="architecture">
+      <div class="section-head zh">
+        <span class="eyebrow">PIPELINE &amp; STANDARDS</span>
+        <h2 class="section-title">
+          <span class="wd"><i>Engineered</i></span>
+          <span class="wd"><i>for</i></span>
+          <span class="wd"><i>real-time</i></span>
+          <span class="wd"><i>clarity.</i></span>
+        </h2>
+      </div>
+
+      <div class="fg">
+        <article class="fc zv">
+          <div class="fc-head">
+            <span class="fc-num">01</span>
+            <span class="fc-chip">✦ COMPUTER VISION</span>
+          </div>
+          <h3>MediaPipe 2-Hand ROI</h3>
+          <p>Tracks up to 2 hands simultaneously (42 3D landmarks) and computes a padded square crop around both hands—essential for two-handed ISL signs.</p>
+          <ul class="step-list">
+            <li><span>01</span> Landmark smoothing &amp; finger states</li>
+            <li><span>02</span> Clean unannotated crop extraction</li>
+            <li><span>03</span> IS 16333 camera validation</li>
+          </ul>
+        </article>
+
+        <article class="fc zv">
+          <div class="fc-head">
+            <span class="fc-num">02</span>
+            <span class="fc-chip">✦ HUGGING FACE VIT</span>
+          </div>
+          <h3>Pretrained ViT-Base</h3>
+          <p>Runs <code>Hemg/Indian-sign-language-classification</code> locally via PyTorch &amp; Transformers with automatic CPU/CUDA detection and zero training required.</p>
+          <ul class="step-list">
+            <li><span>01</span> 35 ISL classes (1–9, A–Z)</li>
+            <li><span>02</span> Mode-aware logit filtering</li>
+            <li><span>03</span> Temporal frame stabilization</li>
+          </ul>
+        </article>
+
+        <article class="fc zv">
+          <div class="fc-head">
+            <span class="fc-num">03</span>
+            <span class="fc-chip">✦ ACCESSIBILITY</span>
+          </div>
+          <h3>Sentence &amp; Multi-TTS</h3>
+          <p>Converts confirmed gesture sequences into grammatical sentences and speaks them aloud in English, Hindi, or Tamil with CSV session logging.</p>
+          <ul class="step-list">
+            <li><span>01</span> 10-second continuous buffer</li>
+            <li><span>02</span> English, Hindi &amp; Tamil audio</li>
+            <li><span>03</span> IS 13252 safety audit trail</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- Recent Session Logs -->
+    <section class="zs container" id="logs">
+      <div class="section-head zh">
+        <span class="eyebrow">SESSION TELEMETRY</span>
+        <h2 class="section-title">
+          <span class="wd"><i>Recent</i></span>
+          <span class="wd"><i>recognitions.</i></span>
+        </h2>
+      </div>
+
+      <div class="hkc zv">
+        <div class="zo-head">
+          <span>Timestamp</span>
+          <span>Mode</span>
+          <span>Language</span>
+          <span>Output</span>
+        </div>
+        <div id="logs-list" class="zo-body">
+          <div class="zo-empty">No recognitions recorded in this session yet. Start recording or upload an image above!</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pro Footer -->
+  <footer class="dh-pro-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="brand">
+          <span class="brand-name">SIGN HARBOUR®</span>
+          <span class="brand-badge">ISL AI</span>
+        </div>
+        <p>College AI Project for real-time Indian Sign Language recognition, powered by MediaPipe &amp; Hugging Face Vision Transformers.</p>
+        <div class="dh-pf-status-pill" id="footer-status-pill">
+          <span class="status-dot"></span>
+          <span>All Systems Operational</span>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Workspace</h4>
+        <a href="#studio">Live Studio</a>
+        <a href="#guide">Sign Dictionary</a>
+        <a href="#architecture">Pipeline</a>
+        <a href="#logs">Session Logs</a>
+      </div>
+
+      <div class="footer-col">
+        <h4>Models</h4>
+        <a href="https://huggingface.co/Hemg/Indian-sign-language-classification" target="_blank" rel="noreferrer">Hemg/ISL-ViT ↗</a>
+        <a href="https://developers.google.com/mediapipe" target="_blank" rel="noreferrer">MediaPipe Tasks ↗</a>
+        <a href="/api/health" target="_blank" rel="noreferrer">Health API ↗</a>
+      </div>
+
+      <div class="footer-col">
+        <h4>Standards</h4>
+        <span>IS 13252 Safety</span>
+        <span>IS 16333 Camera</span>
+        <span>Multi-Lang TTS</span>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <div class="footer-badges">
+        <span class="dh-pf-badge">Pretrained ViT-Base</span>
+        <span class="dh-pf-badge">FastAPI + OpenCV</span>
+        <span class="dh-pf-badge">Made for ISL Accessibility</span>
+      </div>
+      <a href="#hero" class="zl">Back to Top ↑</a>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
