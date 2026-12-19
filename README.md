@@ -10,6 +10,12 @@ pinned: false
 
 # Indian Sign Language (ISL) Recognition System — Assistive Prototype
 
+[![Hugging Face Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Live%20Space-blue)](https://huggingface.co/spaces/Zephash/sign-harbour)
+[![Direct Static App](https://img.shields.io/badge/Live%20Demo-Browser%20WASM%20%2B%20ONNX-7c5cff)](https://zephash-sign-harbour.static.hf.space/)
+
+- **Live Hugging Face Space:** https://huggingface.co/spaces/Zephash/sign-harbour
+- **Direct In-Browser App:** https://zephash-sign-harbour.static.hf.space/
+
 A local-first Python web studio (and optional legacy desktop app) for real-time Indian Sign Language (ISL) gesture experimentation combining **MediaPipe two-hand landmark tracking**, a pretrained **Hugging Face Vision Transformer (`Hemg/Indian-sign-language-classification`)**, timed sequence formatting, and local speech output.
 
 > **Important Prototype Disclaimer:**  
@@ -67,13 +73,13 @@ pip install -r requirements.txt
 .venv\Scripts\python.exe main.py --desktop   # Legacy CustomTkinter window
 ```
 
-### Deploy on Hugging Face Spaces (Free Public Hosting)
+### Live Deployment on Hugging Face Spaces
 
-This repository includes a `Dockerfile` and Hugging Face Space frontmatter configured for port `7860` (`ISL_CLOUD_MODE=True`):
-
-1. Create a new Space on [huggingface.co/new-space](https://huggingface.co/new-space) with **SDK: Docker** and **CPU basic (16 GB RAM, Free)**.
-2. Connect or push this repository to your Space's Git remote (`git push https://huggingface.co/spaces/<your-user>/<space-name> main`).
-3. In cloud mode (`ISL_CLOUD_MODE=True`), visitors stream webcam frames directly from their own browser via `getUserMedia` to `POST /api/predict-frame`, receive browser `speechSynthesis` audio, and keep per-visitor session state isolated in memory (no cross-visitor data or camera frames stored on disk).
+- **Live Static Space (Free Public Browser App):** [huggingface.co/spaces/Zephash/sign-harbour](https://huggingface.co/spaces/Zephash/sign-harbour) ([direct link](https://zephash-sign-harbour.static.hf.space/))
+  - Source lives in `hf-space/` and runs **100% client-side in your browser** using `@mediapipe/tasks-vision` (`hand_landmarker.task`) and a dynamic `QUInt8` ONNX export (`isl_vit_int8.onnx`) of `Hemg/Indian-sign-language-classification` executed locally via `onnxruntime-web` WASM + Web Speech API (`speechSynthesis`).
+  - Zero webcam frames or uploaded photos are sent to any server.
+- **Docker Cloud Mode (`Dockerfile`):**
+  - The root `Dockerfile` configures the FastAPI server (`main.py --no-browser --host 0.0.0.0 --port 7860 --allow-unauthenticated-network` with `ISL_CLOUD_MODE=True`) for **Hugging Face PRO / Team / Enterprise** (`docker` / `cpu-basic`) or self-hosted container platforms. In cloud mode, visitors capture webcam frames in the browser via `getUserMedia` to `POST /api/predict-frame` with per-visitor isolated `X-Session-Id` state and browser `speechSynthesis` audio.
 
 ---
 
@@ -107,6 +113,10 @@ isl-recognition-project/
 ├── web/
 │   ├── server.py                # FastAPI REST & MJPEG streaming backend
 │   └── static/                  # Accessible web UI (HTML/CSS/JS)
+├── hf-space/                    # Client-side Static HF Space (ONNX ViT + MediaPipe WASM)
+│   ├── index.html               # Live at zephash-sign-harbour.static.hf.space
+│   ├── styles.css
+│   └── js/                      # Browser MediaPipe, INT8 ONNX, timer & TTS modules
 ├── modules/
 │   ├── hand_detector.py         # MediaPipe 2-hand detection & finger states
 │   ├── hf_isl_classifier.py     # Hugging Face ViT wrapper + 2-hand ROI crop
