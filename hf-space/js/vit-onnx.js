@@ -1,22 +1,20 @@
 import { computeHandsBbox, HF_CROP_PADDING } from './hand-rules.js';
 
-const ORT_WASM_PATH = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
-const CACHE_NAME = 'sign-harbour-vit-v1';
-
 export class BrowserViTClassifier {
-  constructor({
-    modelUrl = './models/isl_vit_int8.onnx',
-    metaUrl = './models/model_meta.json',
-  } = {}) {
-    this.modelUrl = modelUrl;
+  constructor({ metaUrl = './models/model_meta.json' } = {}) {
     this.metaUrl = metaUrl;
-    this.meta = null;
-    this.session = null;
+    this.worker = null;
     this.isLoading = false;
     this.isReady = false;
+    this.isBusy = false;
     this.loadError = null;
+    this.backend = null; // 'webgpu' or 'wasm'
+    this.backendLabel = 'Loading ViT...';
+    this.lastInferMs = null;
+
     this._loadPromise = null;
-    this._inferChain = Promise.resolve();
+    this._nextReqId = 1;
+    this._pending = new Map();
 
     this.cropCanvas = document.createElement('canvas');
     this.cropCanvas.width = 224;
@@ -31,132 +29,77 @@ export class BrowserViTClassifier {
     this.isLoading = true;
     this.loadError = null;
 
-    this._loadPromise = (async () => {
+    this._loadPromise = new Promise((resolve) => {
       try {
-        if (typeof window === 'undefined' || !window.ort) {
-          throw new Error('onnxruntime-web runtime failed to load.');
-        }
-
-        if (onStatus) onStatus('Loading ViT metadata...');
-        const metaRes = await fetch(this.metaUrl);
-        if (!metaRes.ok) {
-          throw new Error(`Failed to fetch model metadata (HTTP ${metaRes.status})`);
-        }
-        this.meta = await metaRes.json();
-
-        const modelBytes = await this._fetchModelWithCache(onStatus);
-
-        if (onStatus) onStatus('Initializing WASM ViT session...');
-        window.ort.env.wasm.wasmPaths = ORT_WASM_PATH;
-        window.ort.env.wasm.numThreads = 1;
-        window.ort.env.wasm.simd = true;
-
-        this.session = await window.ort.InferenceSession.create(modelBytes, {
-          executionProviders: ['wasm'],
-          graphOptimizationLevel: 'all',
-        });
-
-        this.isReady = true;
-        this.isLoading = false;
-        if (onStatus) onStatus('ViT ONNX Ready (Browser WASM)');
-        return true;
+        this.worker = new Worker(new URL('./vit-worker.js', import.meta.url), { type: 'module' });
       } catch (err) {
-        this.loadError = err?.message || String(err);
-        this.isReady = false;
         this.isLoading = false;
-        if (onStatus) onStatus(`ViT unavailable: ${this.loadError}`);
-        return false;
+        this.loadError = err?.message || 'Failed to spawn ViT Web Worker';
+        if (onStatus) onStatus(`ViT error: ${this.loadError}`);
+        resolve(false);
+        return;
       }
-    })();
+
+      this.worker.addEventListener('message', (event) => {
+        const msg = event.data || {};
+        if (msg.type === 'status') {
+          this.backendLabel = msg.text;
+          if (onStatus) onStatus(msg.text);
+        } else if (msg.type === 'ready') {
+          this.isReady = true;
+          this.isLoading = false;
+          this.backend = msg.backend;
+          this.backendLabel = msg.label;
+          if (onStatus) onStatus(msg.label);
+          resolve(true);
+        } else if (msg.type === 'init_error') {
+          this.isReady = false;
+          this.isLoading = false;
+          this.loadError = msg.error;
+          this.backendLabel = `ViT unavailable: ${msg.error}`;
+          if (onStatus) onStatus(this.backendLabel);
+          resolve(false);
+        } else if (msg.type === 'result') {
+          const entry = this._pending.get(msg.reqId);
+          if (entry) {
+            this._pending.delete(msg.reqId);
+            this.isBusy = this._pending.size > 0;
+            if (msg.error) {
+              entry.resolve(null);
+            } else {
+              this.lastInferMs = msg.inferMs;
+              entry.resolve({
+                label: msg.label,
+                confidence: msg.confidence,
+                bbox: entry.bbox,
+                top_k: msg.top_k,
+                backend: msg.backend,
+                inferMs: msg.inferMs,
+              });
+            }
+          }
+        }
+      });
+
+      this.worker.addEventListener('error', (err) => {
+        const message = err?.message || 'ViT Worker crashed';
+        this.loadError = message;
+        this.isLoading = false;
+        this.isBusy = false;
+        for (const entry of this._pending.values()) {
+          entry.resolve(null);
+        }
+        this._pending.clear();
+        if (!this.isReady) {
+          if (onStatus) onStatus(`ViT error: ${message}`);
+          resolve(false);
+        }
+      });
+
+      this.worker.postMessage({ type: 'init', metaUrl: this.metaUrl });
+    });
 
     return this._loadPromise;
-  }
-
-  async _fetchModelWithCache(onStatus) {
-    const cacheSupported = typeof caches !== 'undefined';
-    if (cacheSupported) {
-      try {
-        const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(this.modelUrl);
-        if (cached && cached.ok) {
-          if (onStatus) onStatus('Loading cached ViT ONNX (85 MB)...');
-          const buf = await cached.arrayBuffer();
-          return new Uint8Array(buf);
-        }
-      } catch (_) {
-        // Fallback to direct fetch when Cache API is blocked in private frames
-      }
-    }
-
-    if (onStatus) onStatus('Downloading ViT ONNX (0%)...');
-    const res = await fetch(this.modelUrl);
-    if (!res.ok) {
-      throw new Error(`Failed to download ViT ONNX (HTTP ${res.status})`);
-    }
-
-    const total = Number(res.headers.get('content-length')) || 88650000;
-    let bytes;
-    if (res.body && res.body.getReader) {
-      const reader = res.body.getReader();
-      const chunks = [];
-      let received = 0;
-      let lastPct = -1;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        received += value.byteLength;
-        const pct = Math.min(99, Math.round((received / total) * 100));
-        if (onStatus && pct !== lastPct) {
-          lastPct = pct;
-          onStatus(`Downloading ViT ONNX (${pct}%)...`);
-        }
-      }
-
-      bytes = new Uint8Array(received);
-      let offset = 0;
-      for (const chunk of chunks) {
-        bytes.set(chunk, offset);
-        offset += chunk.byteLength;
-      }
-    } else {
-      bytes = new Uint8Array(await res.arrayBuffer());
-    }
-
-    if (cacheSupported) {
-      try {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(
-          this.modelUrl,
-          new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } })
-        );
-      } catch (_) {
-        // Best-effort browser caching
-      }
-    }
-
-    return bytes;
-  }
-
-  _softmax(logits) {
-    let maxVal = -Infinity;
-    for (let i = 0; i < logits.length; i += 1) {
-      if (logits[i] > maxVal) maxVal = logits[i];
-    }
-    const exps = new Float32Array(logits.length);
-    let sum = 0;
-    for (let i = 0; i < logits.length; i += 1) {
-      const e = Math.exp(logits[i] - maxVal);
-      exps[i] = e;
-      sum += e;
-    }
-    if (sum > 0) {
-      for (let i = 0; i < exps.length; i += 1) {
-        exps[i] /= sum;
-      }
-    }
-    return exps;
   }
 
   _preprocessSource(sourceEl, sourceW, sourceH, bbox) {
@@ -166,7 +109,17 @@ export class BrowserViTClassifier {
 
     if (bbox) {
       const [x1, y1, x2, y2] = bbox;
-      this.cropCtx.drawImage(sourceEl, x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1), 0, 0, 224, 224);
+      this.cropCtx.drawImage(
+        sourceEl,
+        x1,
+        y1,
+        Math.max(1, x2 - x1),
+        Math.max(1, y2 - y1),
+        0,
+        0,
+        224,
+        224
+      );
     } else {
       this.cropCtx.drawImage(sourceEl, 0, 0, sourceW, sourceH, 0, 0, 224, 224);
     }
@@ -185,47 +138,30 @@ export class BrowserViTClassifier {
     return tensorData;
   }
 
-  async predictFromSource(sourceEl, sourceW, sourceH, handsData = null, filterType = null, topK = 3) {
-    if (!this.isReady || !this.session || !this.meta) return null;
+  predictFromSource(sourceEl, sourceW, sourceH, handsData = null, filterType = null, topK = 3) {
+    if (!this.isReady || !this.worker) return Promise.resolve(null);
 
-    const bbox = handsData && handsData.length > 0
-      ? computeHandsBbox(handsData, sourceW, sourceH, HF_CROP_PADDING)
-      : null;
+    const bbox =
+      handsData && handsData.length > 0
+        ? computeHandsBbox(handsData, sourceW, sourceH, HF_CROP_PADDING)
+        : null;
 
     const tensorData = this._preprocessSource(sourceEl, sourceW, sourceH, bbox);
-    const inputName = this.meta.input_name || 'pixel_values';
-    const outputName = this.meta.output_name || 'logits';
-    const id2label = this.meta.id2label || {};
+    const reqId = this._nextReqId++;
+    this.isBusy = true;
 
-    // Serialize ONNX Runtime WASM calls to avoid overlapping session.run exceptions
-    const runTask = async () => {
-      const inputTensor = new window.ort.Tensor('float32', tensorData, [1, 3, 224, 224]);
-      const outputs = await this.session.run({ [inputName]: inputTensor });
-      const logits = outputs[outputName]?.data || Object.values(outputs)[0]?.data;
-      if (!logits) return null;
-
-      const probs = this._softmax(logits);
-      const candidates = [];
-      for (let idx = 0; idx < probs.length; idx += 1) {
-        const label = String(id2label[String(idx)] ?? idx);
-        if (filterType === 'alphabet' && !/^[A-Z]$/.test(label)) continue;
-        if (filterType === 'numbers' && !/^[0-9]+$/.test(label)) continue;
-        candidates.push({ label, confidence: Number(probs[idx]) });
-      }
-      candidates.sort((a, b) => b.confidence - a.confidence);
-      const top = candidates.slice(0, topK);
-      if (top.length === 0) return null;
-
-      return {
-        label: top[0].label,
-        confidence: top[0].confidence,
-        bbox,
-        top_k: top,
-      };
-    };
-
-    const resultPromise = this._inferChain.then(runTask, runTask);
-    this._inferChain = resultPromise.catch(() => {});
-    return resultPromise;
+    return new Promise((resolve) => {
+      this._pending.set(reqId, { resolve, bbox });
+      this.worker.postMessage(
+        {
+          type: 'predict',
+          reqId,
+          tensorBuffer: tensorData.buffer,
+          filterType,
+          topK,
+        },
+        [tensorData.buffer]
+      );
+    });
   }
 }

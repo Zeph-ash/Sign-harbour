@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Michroma&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 </head>
 <body>
   <a href="#studio" class="skip-link">Skip to Live Studio</a>
@@ -90,9 +89,9 @@
             <small>42 3D Landmarks · Square ROI Crop</small>
           </a>
           <a href="#studio" class="dhw-card dhw-center dhw-gd">
-            <span class="dhw-rank">✦ 01 · ONNX VIT IN BROWSER</span>
-            <strong>Hemg / ISL-ViT INT8</strong>
-            <small>35 Static Classes (A–Z, 1–9) · WASM</small>
+            <span class="dhw-rank">✦ 01 · WEBGPU + WASM VIT</span>
+            <strong>Hemg / ISL-ViT ONNX</strong>
+            <small>35 Static Classes · GPU FP16 / INT8 Worker</small>
           </a>
           <a href="#guide" class="dhw-card dhw-right">
             <span class="dhw-rank">03 · VOICE OUTPUT</span>
@@ -375,11 +374,11 @@
             <span class="fc-chip">✦ ONNX VIT IN WASM</span>
           </div>
           <h3>Pretrained Static ViT</h3>
-          <p>Runs a quantized INT8 ONNX export of <code>Hemg/Indian-sign-language-classification</code> locally in <code>onnxruntime-web</code> for 35 static classes (1–9, A–Z).</p>
+          <p>Runs <code>Hemg/Indian-sign-language-classification</code> in a background Web Worker using WebGPU FP16 GPU acceleration when supported, with automatic INT8 WASM fallback.</p>
           <ul class="step-list">
-            <li><span>01</span> 35 static ISL classes (1–9, A–Z)</li>
-            <li><span>02</span> Cached in browser Cache API</li>
-            <li><span>03</span> Instant rule-based fallback</li>
+            <li><span>01</span> WebGPU FP16 or INT8 WASM Worker</li>
+            <li><span>02</span> Non-blocking 30 FPS MediaPipe UI</li>
+            <li><span>03</span> Cached locally in browser Cache API</li>
           </ul>
         </article>
 

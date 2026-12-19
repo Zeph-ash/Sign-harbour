@@ -3,7 +3,9 @@ import {
   FINGERTIPS,
   GestureRecognizer,
   HAND_CONNECTIONS,
+  HF_CROP_PADDING,
   buildGestureGuide,
+  computeHandsBbox,
 } from './hand-rules.js';
 import { SentenceFormer } from './sentence-former.js';
 import { resolvePhraseSpeech, speakInBrowser } from './tts-phrases.js';
@@ -37,6 +39,11 @@ const state = {
   captureCanvas: document.createElement('canvas'),
   lastVideoTimestamp: -1,
   fps: 0,
+  fpsFrames: 0,
+  fpsWindowStart: 0,
+  lastAiResult: null,
+  lastAiAt: 0,
+  aiInFlight: false,
   currentGesture: null,
   confidence: 0,
   topK: [],
@@ -538,10 +545,13 @@ function syncUI() {
     els.liveGesturePill.classList.remove('detected');
   }
 
-  els.sourceTag.textContent =
-    state.source === 'huggingface_vit'
-      ? 'Hemg/Indian-sign-language-classification (INT8 ONNX)'
-      : 'MediaPipe Rules';
+  if (state.source === 'huggingface_vit') {
+    const backendTag = vitClassifier.backend === 'webgpu' ? 'WebGPU FP16' : 'WASM INT8';
+    const latTag = Number.isFinite(vitClassifier.lastInferMs) ? ` · ${vitClassifier.lastInferMs} ms` : '';
+    els.sourceTag.textContent = `Hemg/ISL-ViT · ${backendTag}${latTag}`;
+  } else {
+    els.sourceTag.textContent = 'MediaPipe Rules';
+  }
   renderTopK(state.topK);
 
   const progress = sentenceFormer.getProgress();
@@ -582,11 +592,46 @@ function onRecordingCompleted(sentence) {
   }
 }
 
+function scheduleNextFrame() {
+  if (!state.browserCamActive) return;
+  if (typeof requestAnimationFrame === 'function' && !document.hidden) {
+    state.browserLoopTimer = requestAnimationFrame(runBrowserFrameLoop);
+  } else {
+    state.browserLoopTimer = setTimeout(runBrowserFrameLoop, 60);
+  }
+}
+
+function triggerBackgroundViT(videoWidth, videoHeight, handsData) {
+  if (!vitClassifier.isReady || state.aiInFlight || recognizer.mode === 'sentence') return;
+  const nowMs = performance.now();
+  const cooldownMs = vitClassifier.backend === 'webgpu' ? 75 : 220;
+  if (nowMs - state.lastAiAt < cooldownMs) return;
+
+  const activeMode = recognizer.mode;
+  const filterType =
+    activeMode === 'alphabet' ? 'alphabet' : activeMode === 'numbers' ? 'numbers' : null;
+
+  state.aiInFlight = true;
+  state.lastAiAt = nowMs;
+
+  vitClassifier
+    .predictFromSource(state.captureCanvas, videoWidth, videoHeight, handsData, filterType, 3)
+    .then((res) => {
+      if (state.browserCamActive && recognizer.mode === activeMode && res) {
+        state.lastAiResult = res;
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      state.aiInFlight = false;
+    });
+}
+
 async function runBrowserFrameLoop() {
   if (!state.browserCamActive) return;
   const video = els.browserVideo;
   if (!video || video.readyState < 2 || state.browserFrameBusy) {
-    state.browserLoopTimer = setTimeout(runBrowserFrameLoop, 80);
+    scheduleNextFrame();
     return;
   }
 
@@ -604,7 +649,6 @@ async function runBrowserFrameLoop() {
   cctx.restore();
 
   state.browserFrameBusy = true;
-  const t0 = performance.now();
 
   try {
     const landmarker = await ensureVideoLandmarker();
@@ -614,17 +658,23 @@ async function runBrowserFrameLoop() {
     }
     state.lastVideoTimestamp = ts;
 
+    // Decoupled fast MediaPipe tracking (~20-30 FPS); ViT runs asynchronously in Web Worker
     const mpResult = landmarker.detectForVideo(state.captureCanvas, ts);
     const handsData = handProcessor.processResults(mpResult, true);
 
-    let aiResult = null;
-    if (handsData.length > 0 && vitClassifier.isReady && recognizer.mode !== 'sentence') {
-      const filterType =
-        recognizer.mode === 'alphabet' ? 'alphabet' : recognizer.mode === 'numbers' ? 'numbers' : null;
-      aiResult = await vitClassifier.predictFromSource(state.captureCanvas, w, h, handsData, filterType, 3);
+    if (handsData.length === 0) {
+      state.lastAiResult = null;
+    } else if (vitClassifier.isReady && recognizer.mode !== 'sentence') {
+      triggerBackgroundViT(w, h, handsData);
     }
 
+    const aiResult =
+      handsData.length > 0 && recognizer.mode !== 'sentence' ? state.lastAiResult : null;
     const rec = recognizer.recognize({ handsData, aiResult, stabilize: true });
+    if (handsData.length > 0 && recognizer.mode !== 'sentence' && !rec.bbox) {
+      rec.bbox = computeHandsBbox(handsData, w, h, HF_CROP_PADDING);
+    }
+
     state.currentGesture = rec.gesture;
     state.confidence = rec.confidence;
     state.topK = rec.top_k || [];
@@ -643,17 +693,22 @@ async function runBrowserFrameLoop() {
     }
     drawHandOverlay(els.overlayCanvas.getContext('2d'), w, h, handsData, rec);
 
-    const dt = Math.max(1, performance.now() - t0);
-    state.fps = Math.round(1000 / dt);
+    const nowFps = performance.now();
+    if (!state.fpsWindowStart) state.fpsWindowStart = nowFps;
+    state.fpsFrames += 1;
+    const fpsSpan = nowFps - state.fpsWindowStart;
+    if (fpsSpan >= 500) {
+      state.fps = Math.round((state.fpsFrames * 1000) / fpsSpan);
+      state.fpsFrames = 0;
+      state.fpsWindowStart = nowFps;
+    }
     syncUI();
   } catch (err) {
     state.mpError = err?.message || 'Camera inference error';
     showNotice(`Live tracking error: ${state.mpError}`, 'warning');
   } finally {
     state.browserFrameBusy = false;
-    if (state.browserCamActive) {
-      state.browserLoopTimer = setTimeout(runBrowserFrameLoop, 60);
-    }
+    scheduleNextFrame();
   }
 }
 
@@ -693,6 +748,9 @@ async function startBrowserCamera() {
 function stopBrowserCamera() {
   state.browserCamActive = false;
   if (state.browserLoopTimer) {
+    if (typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(state.browserLoopTimer);
+    }
     clearTimeout(state.browserLoopTimer);
     state.browserLoopTimer = null;
   }
@@ -711,7 +769,11 @@ function stopBrowserCamera() {
   }
   state.currentGesture = null;
   state.confidence = 0;
+  state.lastAiResult = null;
+  state.aiInFlight = false;
   state.fps = 0;
+  state.fpsFrames = 0;
+  state.fpsWindowStart = 0;
   handProcessor.resetSmoothing();
 }
 
@@ -938,6 +1000,7 @@ function bindEvents() {
     state.currentGesture = null;
     state.confidence = 0;
     state.topK = [];
+    state.lastAiResult = null;
     showNotice('');
     syncUI();
     showToast(`Mode: ${btn.textContent.trim()}`);

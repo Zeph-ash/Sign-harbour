@@ -76,7 +76,7 @@ pip install -r requirements.txt
 ### Live Deployment on Hugging Face Spaces
 
 - **Live Static Space (Free Public Browser App):** [huggingface.co/spaces/Zephash/sign-harbour](https://huggingface.co/spaces/Zephash/sign-harbour) ([direct link](https://zephash-sign-harbour.static.hf.space/))
-  - Source lives in `hf-space/` and runs **100% client-side in your browser** using `@mediapipe/tasks-vision` (`hand_landmarker.task`) and a dynamic `QUInt8` ONNX export (`isl_vit_int8.onnx`) of `Hemg/Indian-sign-language-classification` executed locally via `onnxruntime-web` WASM + Web Speech API (`speechSynthesis`).
+  - Source lives in `hf-space/` and runs **100% client-side in your browser** using `@mediapipe/tasks-vision` (`hand_landmarker.task`) and a background Web Worker running `onnxruntime-web` with **WebGPU FP16** (`isl_vit_fp16.onnx`) when supported or **INT8 WASM** (`isl_vit_int8.onnx`) fallback + Web Speech API (`speechSynthesis`).
   - Zero webcam frames or uploaded photos are sent to any server.
 - **Docker Cloud Mode (`Dockerfile`):**
   - The root `Dockerfile` configures the FastAPI server (`main.py --no-browser --host 0.0.0.0 --port 7860 --allow-unauthenticated-network` with `ISL_CLOUD_MODE=True`) for **Hugging Face PRO / Team / Enterprise** (`docker` / `cpu-basic`) or self-hosted container platforms. In cloud mode, visitors capture webcam frames in the browser via `getUserMedia` to `POST /api/predict-frame` with per-visitor isolated `X-Session-Id` state and browser `speechSynthesis` audio.
