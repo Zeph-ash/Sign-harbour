@@ -1,26 +1,10 @@
 """
-BIS Compliance Module for ISL Recognition System
+Safety, Input Validation, and Camera-Check Helpers for ISL Recognition System.
 
-This module implements safety and reliability guidelines aligned with:
-- IS 13252 (Part 1): Information Technology Equipment - Safety
-- IS 16333: Camera-based Systems for Assistive Technology
-
-Key Compliance Areas:
-1. Software Safety (IS 13252)
-   - Input validation and sanitization
-   - Error handling and graceful degradation
-   - Resource management and cleanup
-   - Data integrity verification
-   
-2. Camera System Readiness (IS 16333)
-   - Camera initialization safety checks
-   - Frame validation and quality assurance
-   - Privacy-conscious data handling
-   - System reliability monitoring
-
-Author: ISL Recognition System Team
-Version: 1.0.0
-Last Updated: 2026-01-27
+Note: These software helpers provide local input validation, audit logging,
+resource tracking, and camera initialization checks aligned conceptually with
+IS 13252 / IS 16333 software practices. They do NOT constitute formal BIS
+certification or hardware compliance testing.
 """
 
 import os
@@ -754,26 +738,26 @@ def get_compliance_info() -> Dict[str, Any]:
         'compliance': {
             'standards': [
                 {
-                    'code': 'IS 13252',
-                    'name': 'Information Technology Equipment - Safety',
-                    'status': 'Implemented',
+                    'code': 'IS 13252 (Prototype Guidelines)',
+                    'name': 'Software Safety & Input Validation Helpers',
+                    'status': 'Prototype Helpers (Uncertified)',
                     'areas': [
                         'Input validation and sanitization',
                         'Error handling and graceful degradation',
                         'Resource management and cleanup',
                         'Data integrity verification',
-                        'Safety monitoring and audit trails'
+                        'Local audit trails'
                     ]
                 },
                 {
-                    'code': 'IS 16333',
-                    'name': 'Camera-based Systems for Assistive Technology',
-                    'status': 'Ready for Hardware Integration',
+                    'code': 'IS 16333 (Prototype Guidelines)',
+                    'name': 'Camera Check & Frame Quality Helpers',
+                    'status': 'Prototype Helpers (Uncertified)',
                     'areas': [
-                        'Camera initialization safety checks',
-                        'Frame validation and quality assurance',
-                        'Privacy-conscious data handling',
-                        'System reliability monitoring'
+                        'Camera initialization checks',
+                        'Frame brightness/contrast checks',
+                        'Local-only data handling',
+                        'System monitoring'
                     ]
                 }
             ],

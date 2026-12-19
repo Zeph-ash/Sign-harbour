@@ -1,217 +1,127 @@
-# 🤟 Indian Sign Language Recognition System
+---
+title: Sign Harbour ISL Studio
+emoji: 🤟
+colorFrom: purple
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
 
-A production-grade Python desktop application for real-time Indian Sign Language (ISL) recognition with continuous sentence formation, multi-language text-to-speech, and accessibility-first design.
+# Indian Sign Language (ISL) Recognition System — Assistive Prototype
 
-## ✨ Features
+A local-first Python web studio (and optional legacy desktop app) for real-time Indian Sign Language (ISL) gesture experimentation combining **MediaPipe two-hand landmark tracking**, a pretrained **Hugging Face Vision Transformer (`Hemg/Indian-sign-language-classification`)**, timed sequence formatting, and local speech output.
 
-### Four Recognition Modes
-- **🤖 ISL AI (A-Z, 1-9)** *(Default)*: Pretrained Hugging Face Vision Transformer (`Hemg/Indian-sign-language-classification`) with MediaPipe two-hand bounding-box cropping — **zero training required**
-- **🔴 Sentence Mode**: Recognize daily-life ISL phrases and form natural sentences
-- **🟡 Alphabet Mode**: Recognize A-Z letters (AI ViT when loaded, MediaPipe fallback)
-- **🟢 Numbers Mode**: Recognize numbers (AI ViT 1-9 when loaded, finger-counting fallback)
+> **Important Prototype Disclaimer:**  
+> This software is an **educational / assistive prototype**, not a certified medical, emergency, or accessibility product, and does **not** replace a qualified ISL interpreter. Predictions depend on lighting, camera framing, and background clutter, and must always be confirmed by a fluent ISL user before acting on them.
 
-### Key Capabilities
-- ✅ Real-time hand detection using MediaPipe
-- ✅ 10-second continuous gesture recording
-- ✅ Natural sentence formation from multiple gestures
-- ✅ Multi-language TTS (English, Hindi, Tamil)
-- ✅ Accessibility-first UI design
-- ✅ Session logging for therapists/caregivers
+---
 
-## 🚀 Quick Start
+## Recognition Modes & Real Capabilities
 
-### 1. Install Dependencies
+| Mode | Backing Engine | What It Actually Supports | Known Limitations |
+|------|----------------|---------------------------|-------------------|
+| **ISL AI (`ai_isl`)** *(Default)* | Pretrained ViT (`Hemg/Indian-sign-language-classification`) + MediaPipe 2-hand ROI crop | **35 static classes**: digits `1–9` and letters `A–Z` | Static image classification only; does **not** natively understand continuous moving ISL sentence grammar. Non-hand frames are unreliable. |
+| **Alphabet (`alphabet`)** | ViT filtered to `A–Z`, or single-hand MediaPipe rule fallback | Letters `A–Z` (ViT) or single-hand subset (`A, B, C, D, E, F, G, H, I, K, L, U, V, W, Y` in rule fallback) | Rule fallback cannot classify two-handed ISL letters when ViT is unavailable; ambiguous poses return unknown (`None`). |
+| **Numbers (`numbers`)** | ViT filtered to `1–9`, or finger-count fallback (`0–10`) | Digits `1–9` (ViT) or 1/2-hand finger counting (`0–10`) | Rule fallback counts extended fingers rather than distinct regional number shapes. |
+| **Sentence (`sentence`)** | MediaPipe geometric + two-hand motion rules | Small heuristic vocabulary (`HELLO`, `THANK_YOU`, `WATER`, `YES`, `NO`, `PAIN`, `SCHOOL` clapping, etc.) | Not a full ISL sentence translator. Ambiguous two-hand open poses return unknown rather than guessing emergency gestures. |
+
+---
+
+## Privacy, Local Processing & Security
+
+- **Local-First Camera & Inference:** Webcam frames and uploaded test images are processed locally in memory (`OpenCV` + `MediaPipe` + `PyTorch`) and are **not** stored on disk or uploaded to any external server.
+- **Loopback Server by Default:** `python main.py` binds strictly to `127.0.0.1:8000`. Because this prototype has no user accounts, binding to a non-loopback address (`0.0.0.0` or LAN IP) is **refused** unless you explicitly pass `--api-token` (or set `ISL_API_TOKEN`) or pass `--allow-unauthenticated-network` on a trusted private network. Do not expose this app publicly without a proper reverse proxy and authentication.
+- **Local Logs & Retention:** Recognized text summaries (timestamp, mode, language, confirmed gesture tokens, output string, confidence) are appended locally to `data/logs/session_YYYY-MM-DD.csv`, and safety/camera diagnostics are logged to `data/logs/safety_audit.log` and `data/logs/compliance_report.txt`. These runtime logs are excluded from Git via `.gitignore` and contain **no camera images or video**. You may delete files in `data/logs/` at any time to clear local history.
+- **External Pastebin CLI (Disabled by Default):** The optional `--paste` CLI helper is **off** by default (`ENABLE_PASTEBIN=False`, empty `PASTEBIN_API_KEY`). Uploading requires setting both environment variables explicitly and confirming the external transfer via `--confirm-external-upload` or interactive prompt.
+- **Upload Limits:** `POST /api/predict-image` accepts JPEG, PNG, WEBP, or BMP files up to **5 MB** (`MAX_UPLOAD_BYTES`) and **4096×4096 / 12 MP** (`MAX_IMAGE_WIDTH`, `MAX_IMAGE_HEIGHT`, `MAX_IMAGE_PIXELS`).
+
+---
+
+## Setup & First-Run Requirements
+
+- **Python:** Verified on **Python 3.12.10** (compatible with Python 3.10–3.12; see `runtime.txt`).
+- **Pretrained Model Weights:**
+  - MediaPipe `hand_landmarker.task` (~7.8 MB) is bundled in the repository root.
+  - On first launch in AI mode, `transformers` downloads **`Hemg/Indian-sign-language-classification`** (~340 MB) from Hugging Face Hub into the local Hugging Face cache (`~/.cache/huggingface/`).
+  - Subsequent launches load directly from local cache (`local_files_only=True` fast path). If offline before the first download, the app automatically falls back to MediaPipe rule-based recognition.
+
+### Install Dependencies (Windows PowerShell)
 
 ```powershell
-cd isl-recognition-project
+cd C:\Users\GSR\.gemini\antigravity\scratch\isl-recognition-project
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 2. Run the Application (Animated Web Studio)
+### Run Locally (Windows PowerShell)
 
 ```powershell
+# Launch local web studio at http://127.0.0.1:8000 (auto-opens browser)
 .venv\Scripts\python.exe main.py
+
+# Options:
+.venv\Scripts\python.exe main.py --no-browser --port 8000
+.venv\Scripts\python.exe main.py --cloud     # Test browser getUserMedia webcam mode locally
+.venv\Scripts\python.exe main.py --desktop   # Legacy CustomTkinter window
 ```
 
-This launches the FastAPI + Uvicorn web studio at **`http://127.0.0.1:8000`** and opens it in your browser automatically.
-- Use `--no-browser` to start the server without auto-opening a tab.
-- Use `--desktop` to launch the legacy CustomTkinter desktop UI.
+### Deploy on Hugging Face Spaces (Free Public Hosting)
 
-On first launch, the app automatically loads and caches the pretrained Hugging Face model (`Hemg/Indian-sign-language-classification`) in the background while the camera starts. You can also drag and drop any ISL image file into the **Upload ISL Image** zone to classify it instantly.
+This repository includes a `Dockerfile` and Hugging Face Space frontmatter configured for port `7860` (`ISL_CLOUD_MODE=True`):
 
-## 📋 Supported Gestures
+1. Create a new Space on [huggingface.co/new-space](https://huggingface.co/new-space) with **SDK: Docker** and **CPU basic (16 GB RAM, Free)**.
+2. Connect or push this repository to your Space's Git remote (`git push https://huggingface.co/spaces/<your-user>/<space-name> main`).
+3. In cloud mode (`ISL_CLOUD_MODE=True`), visitors stream webcam frames directly from their own browser via `getUserMedia` to `POST /api/predict-frame`, receive browser `speechSynthesis` audio, and keep per-visitor session state isolated in memory (no cross-visitor data or camera frames stored on disk).
 
-### Sentence Mode (Daily Life)
-| Category | Gestures |
-|----------|----------|
-| Emergency | HELP, EMERGENCY, DOCTOR, HOSPITAL, PAIN, POLICE |
-| Greetings | HELLO, BYE, HOW_ARE_YOU, I_AM_FINE |
-| Essential | THANK_YOU, PLEASE, SORRY, YES, NO |
-| Actions | STOP, COME_HERE |
-| Needs | WATER, FOOD, WASHROOM |
-| Identity | I, AM, NAME |
+---
 
-### How to Sign (Examples)
-- **HELLO**: Wave with open palm, all fingers extended
-- **HELP**: Both hands raised with palms open
-- **YES**: Closed fist with nodding motion
-- **NO**: Peace sign (V) with palm forward
-- **THANK_YOU**: Flat hand moving from chin outward
-- **WATER**: W shape (3 fingers) moving to mouth
+## Speech Behavior (`English`, `Hindi`, `Tamil`)
 
-## 🎯 Usage Example
+- **English:** Uses offline `pyttsx3` when available, or `gTTS` + `pygame` if `pyttsx3` is unavailable.
+- **Hindi & Tamil:** Uses a **small built-in exact phrase dictionary** (`Hello`, `Thank you`, `Help`, `Water`, `Good`, etc.) synthesized via `gTTS` + `pygame` (requires internet access). It is **not** a general sentence translator: unmapped text (such as fingerspelled names) is spoken in original English with a clear notice (`translation_used: false`).
+- **Browser Fallback:** The web UI invokes browser `speechSynthesis` **only** when the backend reports speech is unavailable or failed—never duplicating playback on one click.
 
-1. Launch the application
-2. Select **Mode: Sentence** and **Language: English**
-3. Click **▶ Start Recording**
-4. Sign: HELLO → I → AM → [spell your name]
-5. The system outputs: **"Hello, I am [Name]."**
-6. The sentence is spoken aloud automatically
+---
 
-## 📁 Project Structure
+## Running Offline Automated Tests
 
-```
-mvp/
-├── main.py                 # Application entry point
-├── config.py               # Configuration settings
-├── requirements.txt        # Dependencies
-├── modules/
-│   ├── hand_detector.py    # MediaPipe hand detection
-│   ├── gesture_recognizer.py # Gesture recognition (3 modes)
-│   ├── sentence_former.py  # Continuous gesture → sentence
-│   ├── tts_engine.py       # Multi-language TTS
-│   └── logger.py           # Session logging
-├── ui/
-│   ├── app.py              # Main application UI
-│   └── styles.py           # Accessibility-first styling
-└── data/
-    └── logs/               # Session logs (CSV)
+All automated tests run offline without requiring a physical webcam, audio hardware, or Hugging Face network downloads:
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
 ```
 
-## 🌐 Language Support
+---
 
-| Language | TTS Engine | Status |
-|----------|------------|--------|
-| English  | pyttsx3    | ✅ Full support |
-| Hindi    | gTTS       | ✅ Full support |
-| Tamil    | gTTS       | ✅ Full support |
+## Project Structure
 
-## ♿ Accessibility Features
-
-- Large, readable fonts (16px minimum)
-- High contrast dark theme
-- Large click targets (48px minimum)
-- Clear visual feedback
-- Keyboard navigation support
-
-## 📊 Logging
-
-Sessions are automatically logged to `data/logs/session_YYYY-MM-DD.csv` with:
-- Timestamp
-- Mode used
-- Language
-- Detected gestures
-- Final output
-- Confidence score
-
-## ⚙️ Configuration
-
-Edit `config.py` to customize:
-- Camera settings (index, resolution)
-- Detection confidence thresholds
-- Recording duration (default: 10 seconds)
-- UI colors and fonts
-- BIS compliance settings (IS 13252 / IS 16333)
-
-## 🛡️ BIS Compliance
-
-This system is developed following Bureau of Indian Standards (BIS) guidelines for software safety and reliability:
-
-### IS 13252 - Information Technology Equipment Safety
-
-The software implementation adheres to IS 13252 principles:
-
-| Feature | Implementation |
-|---------|----------------|
-| **Input Validation** | All user inputs and external data are validated before processing |
-| **Error Handling** | Graceful degradation under fault conditions with recovery mechanisms |
-| **Resource Management** | Proper allocation, tracking, and cleanup of system resources |
-| **Data Integrity** | Checksums and validation for data integrity verification |
-| **Audit Logging** | Comprehensive safety event logging in `data/logs/safety_audit.log` |
-
-### IS 16333 - Camera-based Systems (Ready for Hardware Integration)
-
-The system is designed for future compliance with IS 16333:
-
-| Feature | Implementation |
-|---------|----------------|
-| **Camera Validation** | Initialization verification and frame quality checks |
-| **Frame Quality** | Brightness and contrast monitoring for reliable detection |
-| **Privacy Protection** | Privacy mode option to prevent frame storage |
-| **System Monitoring** | Continuous health monitoring and error tracking |
-
-### Compliance Files
-
-- `modules/bis_compliance.py` - Core BIS compliance module
-- `data/logs/safety_audit.log` - Safety event audit trail
-- `data/logs/compliance_report.txt` - Generated compliance report (on shutdown)
-
-### Generating Compliance Report
-
-```python
-from modules.bis_compliance import generate_compliance_report, get_compliance_info
-
-# Get compliance info as dictionary
-info = get_compliance_info()
-
-# Generate human-readable report
-report = generate_compliance_report()
-print(report)
-```
-
-## 🔧 Requirements
-
-- Python 3.8+
-- Webcam
-- Internet connection (for Tamil/Hindi TTS)
-
-## 📁 Project Structure
-
-```
+```text
 isl-recognition-project/
-├── main.py                 # Web studio entry point (FastAPI + --desktop fallback)
-├── config.py               # Configuration settings (HF ViT + BIS compliance)
-├── requirements.txt        # Dependencies
+├── main.py                      # Web studio launcher (--desktop, --host, --api-token, --no-browser)
+├── config.py                    # Local paths, model settings, upload limits, env config
+├── requirements.txt             # Python dependencies
+├── runtime.txt                  # Verified Python runtime (3.12.10)
+├── hand_landmarker.task         # MediaPipe Tasks hand landmark model
 ├── web/
-│   ├── server.py           # FastAPI REST & MJPEG streaming backend
-│   └── static/             # Animated web studio UI (HTML/CSS/JS)
+│   ├── server.py                # FastAPI REST & MJPEG streaming backend
+│   └── static/                  # Accessible web UI (HTML/CSS/JS)
 ├── modules/
-│   ├── hand_detector.py    # MediaPipe hand detection (IS 16333 ready)
-│   ├── hf_isl_classifier.py # Pretrained Hugging Face ViT classifier
-│   ├── gesture_recognizer.py # Hybrid recognition (AI ViT + rules)
-│   ├── sentence_former.py  # Continuous gesture → sentence
-│   ├── tts_engine.py       # Multi-language TTS
-│   ├── logger.py           # Session logging
-│   └── bis_compliance.py   # BIS compliance module (IS 13252 / IS 16333)
-├── ui/
-│   ├── app.py              # Legacy CustomTkinter desktop UI
-│   └── styles.py           # Accessibility-first styling
-└── data/
-    └── logs/               # Session logs, safety audit, compliance reports
+│   ├── hand_detector.py         # MediaPipe 2-hand detection & finger states
+│   ├── hf_isl_classifier.py     # Hugging Face ViT wrapper + 2-hand ROI crop
+│   ├── gesture_recognizer.py    # Hybrid AI ViT + geometric/motion rule recognizer
+│   ├── sentence_former.py       # 10s timed buffer, hold/pause logic & grammar rules
+│   ├── tts_engine.py            # Serialized TTS + built-in EN/HI/TA phrase lookup
+│   ├── logger.py                # Local CSV session logger
+│   └── bis_compliance.py        # Prototype input validation & camera check helpers
+├── ui/                          # Legacy CustomTkinter desktop UI (--desktop)
+├── utils/
+│   └── pastebin.py              # Optional opt-in CLI Pastebin uploader (disabled by default)
+└── tests/                       # Offline pytest suite
 ```
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - Pretrained ISL Vision Transformer model: [`Hemg/Indian-sign-language-classification`](https://huggingface.co/Hemg/Indian-sign-language-classification)
 - Base MediaPipe & TTS scaffolding adapted from [`ABDULMUNAFZ/Indian-Sign-Language-Recognition-System`](https://github.com/ABDULMUNAFZ/Indian-Sign-Language-Recognition-System)
-
-## 📝 License
-
-Built for accessibility and inclusion. Use responsibly.
-
-## 🏛️ Standards Compliance Statement
-
-> "At the software level, this sign language detection system follows BIS-aligned guidelines such as IS 13252 for safe and reliable IT systems, with future readiness for IS 16333 camera-based compliance when hardware integration is done."
-

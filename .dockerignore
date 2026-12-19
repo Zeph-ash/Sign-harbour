@@ -1,0 +1,11 @@
+.git/
+.venv/
+venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+.env
+data/logs/*.csv
+data/logs/*.log
+data/logs/compliance_report.txt
+SIGN_HARBOUR_Project_Synopsis.pdf

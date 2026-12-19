@@ -671,9 +671,21 @@ class ISLApp(ctk.CTk):
                             self._safe_after(self._update_recording_ui, rec_result)
                 else:
                     self._safe_after(lambda: self.gesture_indicator.configure(text=""))
+                    if self.sentence_former.is_recording:
+                        rec_result = self.sentence_former.notify_no_gesture()
+                        if rec_result.get('completed'):
+                            self._safe_after(self._on_recording_complete, rec_result['sentence'])
+                        else:
+                            self._safe_after(self._update_recording_ui, rec_result)
             else:
                 last_recognition = None
                 self._safe_after(lambda: self.gesture_indicator.configure(text=""))
+                if self.sentence_former.is_recording:
+                    rec_result = self.sentence_former.notify_no_gesture()
+                    if rec_result.get('completed'):
+                        self._safe_after(self._on_recording_complete, rec_result['sentence'])
+                    else:
+                        self._safe_after(self._update_recording_ui, rec_result)
             
             # Convert frame for display - use faster resize
             frame_rgb = cv2.cvtColor(display_frame, cv2.COLOR_BGR2RGB)
@@ -708,6 +720,21 @@ class ISLApp(ctk.CTk):
         if gestures:
             self.gestures_label.configure(text=f"Detected: {' → '.join(gestures)}")
     
+    def _poll_recording_timeout(self):
+        """Ensure recording finishes at buffer_duration even when camera is unavailable."""
+        if not self.is_running or not self.sentence_former.is_recording:
+            return
+        timeout_res = self.sentence_former.check_timeout()
+        if timeout_res and timeout_res.get('completed'):
+            self._on_recording_complete(timeout_res.get('sentence', ''))
+            return
+        progress = self.sentence_former.get_recording_progress()
+        self._update_recording_ui({
+            'elapsed_time': progress['elapsed'],
+            'gestures': self.sentence_former.confirmed_gestures,
+        })
+        self.after(200, self._poll_recording_timeout)
+
     def _toggle_recording(self):
         """Toggle recording state."""
         if self.sentence_former.is_recording:
@@ -721,6 +748,7 @@ class ISLApp(ctk.CTk):
             self.progress_label.configure(text="Recording: 0.0s / 10.0s")
             self.gestures_label.configure(text="")
             self.output_text.configure(text="Recording...", text_color=COLORS['warning'])
+            self.after(200, self._poll_recording_timeout)
     
     def _on_recording_complete(self, sentence):
         """Handle recording completion."""
@@ -810,7 +838,7 @@ class ISLApp(ctk.CTk):
             self.output_text.configure(text="Failed to read image file", text_color=COLORS['error'])
             return
 
-        detection = self.hand_detector.detect(frame.copy())
+        detection = self.hand_detector.detect(frame.copy(), smooth=False)
         hands = detection.get('hands', [])
         filter_type = None
         if self.current_mode == 'alphabet':
@@ -855,69 +883,49 @@ class ISLApp(ctk.CTk):
         )
     
     def _on_close(self):
-        """
-        Handle window close with IS 13252 compliant resource cleanup.
-        
-        Ensures proper release of all resources and generates
-        final compliance report before shutdown.
-        """
+        """Stop camera worker safely before releasing resources."""
         self.is_running = False
         self.is_camera_active = False
-        
-        # Log shutdown initiation
+
+        if getattr(self, "camera_thread", None) is not None and self.camera_thread.is_alive():
+            self.camera_thread.join(timeout=2.0)
+
         if self.safety_monitor:
             self.safety_monitor.report_info(
                 "ISLApp",
                 "Application shutdown initiated"
             )
         
-        # Use resource manager for managed cleanup (IS 13252)
         if self.resource_manager:
             self.resource_manager.release_all()
         else:
-            # Fallback manual cleanup
             if self.cap:
                 self.cap.release()
             self.hand_detector.release()
             self.tts_engine.cleanup()
         
-        # Generate final compliance report
         if self.safety_monitor and BIS_COMPLIANCE_AVAILABLE:
             self.safety_monitor.report_info(
                 "ISLApp",
                 "Application shutdown completed successfully"
             )
-            # Optionally print compliance report
             try:
                 report = generate_compliance_report()
-                # Save report to logs
                 import os
                 report_path = os.path.join(config.LOGS_DIR, 'compliance_report.txt')
                 with open(report_path, 'w') as f:
                     f.write(report)
-            except:
+            except Exception:
                 pass
         
         self.destroy()
 
 
 def main():
-    """
-    Entry point for the ISL Recognition System.
-    
-    BIS Compliance:
-    - Initializes safety monitoring
-    - Prints compliance information on startup
-    """
-    # Print BIS compliance info on startup
-    if BIS_COMPLIANCE_AVAILABLE:
-        print("=" * 60)
-        print("ISL Recognition System - BIS Compliant")
-        print("=" * 60)
-        print("Standards Implemented:")
-        print("  ✓ IS 13252 - IT Equipment Safety")
-        print("  ✓ IS 16333 - Camera Systems (Ready)")
-        print("=" * 60)
+    """Entry point for the legacy CustomTkinter desktop UI (prototype)."""
+    print("=" * 60)
+    print("ISL Recognition System - Desktop Prototype")
+    print("=" * 60)
     
     app = ISLApp()
     app.mainloop()

@@ -133,5 +133,30 @@ class TestGestureRecognition(unittest.TestCase):
         gesture, conf = self.recognizer._recognize_sentence(hand_data)
         self.assertIn(gesture, ['HELLO', 'STOP', 'HI'])
 
+    def test_detect_without_smoothing_preserves_standalone_image_landmarks(self):
+        """Ensure smooth=False on static images does not blend with prior video landmarks."""
+        import numpy as np
+        from unittest.mock import MagicMock
+
+        # Seed prior video landmark state
+        self.detector.prev_landmarks[0] = [{'x': 0.1, 'y': 0.1, 'z': 0.0} for _ in range(21)]
+
+        fake_lm = [MockLandmark(0.9, 0.9, 0.0) for _ in range(21)]
+        fake_handedness = [type("Category", (), {"category_name": "Right", "score": 0.95})()]
+        fake_res = type("Result", (), {"hand_landmarks": [fake_lm], "handedness": [fake_handedness]})()
+
+        # Close the real MediaPipe landmarker before swapping in MagicMock so GC
+        # cannot tear down a C++ dispatcher handle while the next test sets up.
+        self.detector.release()
+        self.detector.hand_landmarker = MagicMock()
+        self.detector.hand_landmarker.detect.return_value = fake_res
+
+        frame = np.zeros((100, 100, 3), dtype=np.uint8)
+        out = self.detector.detect(frame, smooth=False)
+        self.assertEqual(len(out['hands']), 1)
+        # Coordinates must remain unblended (0.9) and prev_landmarks must stay untouched (0.1)
+        self.assertAlmostEqual(out['hands'][0]['landmarks'][0]['x'], 0.9)
+        self.assertAlmostEqual(self.detector.prev_landmarks[0][0]['x'], 0.1)
+
 if __name__ == '__main__':
     unittest.main()

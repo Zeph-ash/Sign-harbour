@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIGN HARBOUR® — Indian Sign Language AI Studio</title>
+  <title>SIGN HARBOUR — Indian Sign Language AI Studio (Prototype)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Michroma&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
+  <a href="#studio" class="skip-link">Skip to Live Studio</a>
+
   <!-- Scroll Progress Bar -->
-  <div class="spb" id="scroll-progress"></div>
+  <div class="spb" id="scroll-progress" aria-hidden="true"></div>
 
   <!-- Fixed Glassmorphic Navbar -->
   <header class="navbar" id="site-navbar">
@@ -30,19 +32,19 @@
           </svg>
         </span>
         <span class="brand-name">SIGN HARBOUR</span>
-        <span class="brand-badge">ISL AI</span>
+        <span class="brand-badge">ISL Prototype</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#studio" class="zl">Live Studio</a>
-        <a href="#guide" class="zl">Supported Signs</a>
-        <a href="#architecture" class="zl">Architecture</a>
-        <a href="#logs" class="zl">Session Logs</a>
+        <a href="#studio" class="zl" data-nav-target="studio">Live Studio</a>
+        <a href="#guide" class="zl" data-nav-target="guide">Supported Signs</a>
+        <a href="#architecture" class="zl" data-nav-target="architecture">Architecture</a>
+        <a href="#logs" class="zl" data-nav-target="logs">Session Logs</a>
       </nav>
 
       <div class="nav-actions">
-        <div class="status-pill" id="nav-ai-pill">
-          <span class="status-dot"></span>
+        <div class="status-pill" id="nav-ai-pill" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
           <span id="nav-ai-text">Loading HF ViT...</span>
         </div>
         <a href="#studio" class="mercury-pill">
@@ -56,11 +58,12 @@
   <main>
     <!-- Hero Section -->
     <section class="hero" id="hero">
-      <div class="hero-frame">
+      <div class="hero-frame" id="hero-frame">
         <div class="xfog" aria-hidden="true"></div>
+        <div class="hero-grid-veil" aria-hidden="true"></div>
 
         <!-- 3D Orbital Rings & Pinwheel -->
-        <div class="hero-orbit-stage" aria-hidden="true">
+        <div class="hero-orbit-stage" id="hero-orbit-stage" aria-hidden="true">
           <div class="xrg xrg-1"></div>
           <div class="xrg xrg-2"></div>
           <div class="xi">
@@ -78,74 +81,65 @@
           </div>
         </div>
 
-        <!-- Floating 3D Feature Podium Cards -->
-        <div class="podium-stage" aria-hidden="true">
-          <div class="dhw-card dhw-left">
+        <!-- Interactive Feature Podium Cards -->
+        <div class="podium-stage" id="podium-stage">
+          <a href="#studio" class="dhw-card dhw-left">
             <span class="dhw-rank">02 · TRACKING</span>
             <strong>MediaPipe 2-Hand</strong>
-            <small>42 3D Landmarks · Smart ROI Crop</small>
-          </div>
-          <div class="dhw-card dhw-center dhw-gd">
+            <small>42 3D Landmarks · Square ROI Crop</small>
+          </a>
+          <a href="#studio" class="dhw-card dhw-center dhw-gd">
             <span class="dhw-rank">✦ 01 · PRETRAINED VIT</span>
             <strong>Hemg / ISL-ViT</strong>
-            <small>35 ISL Classes (A–Z, 1–9) · Zero Training</small>
-          </div>
-          <div class="dhw-card dhw-right">
+            <small>35 Static Classes (A–Z, 1–9)</small>
+          </a>
+          <a href="#guide" class="dhw-card dhw-right">
             <span class="dhw-rank">03 · VOICE OUTPUT</span>
-            <strong>Multi-Lang TTS</strong>
-            <small>English · Hindi · Tamil Speech</small>
-          </div>
-        </div>
-
-        <!-- Triple Chevron Indicator -->
-        <div class="xc" aria-hidden="true">
-          <svg viewBox="0 0 24 44" fill="none">
-            <path d="M6 8L12 14L18 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="ch-1"/>
-            <path d="M6 18L12 24L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="ch-2"/>
-            <path d="M6 28L12 34L18 28" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="ch-3"/>
-          </svg>
+            <strong>Local Speech</strong>
+            <small>English + Built-in HI / TA Phrases</small>
+          </a>
         </div>
 
         <div class="hero-center">
-          <div class="hero-kicker">INDIAN SIGN LANGUAGE® · AI VISION STUDIO</div>
+          <div class="hero-kicker">INDIAN SIGN LANGUAGE · ASSISTIVE PROTOTYPE</div>
           <h1 class="xw">
             <span class="wd"><i>SIGN.</i></span>
-            <span class="wd"><i>UNDERSTAND.</i></span>
+            <span class="wd"><i>RECOGNIZE.</i></span>
             <span class="wd"><i class="shimmer-word">SPEAK.</i></span>
           </h1>
           <p class="hero-sub">
-            Real-time two-hand Indian Sign Language translation powered by MediaPipe hand tracking and a pretrained Hugging Face Vision Transformer.
+            Local-first Indian Sign Language prototype combining MediaPipe hand tracking with a pretrained Hugging Face Vision Transformer for static A–Z &amp; 1–9 signs and basic rule-based phrases. Always confirm outputs with a fluent ISL user or interpreter.
           </p>
           <div class="hero-cta-row">
             <a href="#studio" class="zb primary-grad" id="hero-start-btn">
               <span>Enter Live Studio</span>
-              <span>→</span>
+              <span aria-hidden="true">→</span>
             </a>
             <button type="button" class="zb o" id="hero-upload-btn">
               <span>Test an ISL Image</span>
-              <span>↗</span>
+              <span aria-hidden="true">↗</span>
             </button>
           </div>
         </div>
 
         <div class="hero-bottom">
           <div class="hero-bottom-left">
-            <span class="xl-hot">ISL AI · 35 CLASSES</span>
-            <span class="xl-meta">IS 13252 &amp; IS 16333 Ready</span>
+            <span class="xl-hot">35 STATIC VIT CLASSES</span>
+            <span class="xl-meta">Local Processing · No Frame Storage</span>
           </div>
           <a href="#studio" class="scroll-explore">
             <span>SCROLL TO STUDIO</span>
-            <span class="pu"></span>
+            <span class="pu" aria-hidden="true"></span>
           </a>
           <div class="hero-bottom-right">
-            <span class="xp"><b>+4 Modes</b> · ViT, Alphabet, Numbers &amp; Sentences</span>
+            <span class="xp"><b>4 Modes</b> · AI ViT, Alphabet, Numbers &amp; Rule Phrases</span>
           </div>
         </div>
       </div>
     </section>
 
     <!-- Live Recognition Studio Section -->
-    <section class="zs container" id="studio">
+    <section class="zs container" id="studio" data-section="studio">
       <div class="section-head zh">
         <span class="eyebrow">LIVE STUDIO</span>
         <h2 class="section-title">
@@ -153,27 +147,40 @@
           <span class="wd"><i>gesture</i></span>
           <span class="wd"><i>studio.</i></span>
         </h2>
-        <p class="section-desc">Switch modes seamlessly, hold a sign to build sentences, or drop any ISL image for instant Hugging Face ViT classification.</p>
+        <p class="section-desc">Switch modes, hold signs inside the timed buffer to build a sequence, or upload a hand photo for Hugging Face ViT classification.</p>
+      </div>
+
+      <!-- Inline Notice Banner (Errors, Offline Fallback, TTS Status) -->
+      <div class="studio-alert" id="studio-alert" role="alert" aria-live="assertive" hidden>
+        <span id="studio-alert-text"></span>
+        <button type="button" class="mini-btn" id="studio-alert-close" aria-label="Dismiss notice">Dismiss</button>
+      </div>
+
+      <!-- Optional API Token Bar -->
+      <div class="auth-bar" id="auth-bar" hidden>
+        <label for="api-token-input" class="toolbar-label">API Token Required</label>
+        <input type="password" id="api-token-input" class="search-pill auth-input" placeholder="Enter server API token..." autocomplete="off" />
+        <button type="button" class="mini-btn" id="api-token-save">Unlock Controls</button>
       </div>
 
       <!-- Mode & Language Toolbar -->
       <div class="studio-toolbar zv">
         <div class="toolbar-group">
-          <span class="toolbar-label">Recognition Mode</span>
-          <div class="segmented" id="mode-switcher" role="tablist">
-            <button type="button" class="seg-btn active" data-mode="ai_isl">ISL AI (A–Z, 1–9)</button>
-            <button type="button" class="seg-btn" data-mode="alphabet">Alphabet</button>
-            <button type="button" class="seg-btn" data-mode="numbers">Numbers</button>
-            <button type="button" class="seg-btn" data-mode="sentence">Sentence</button>
+          <span class="toolbar-label" id="mode-group-label">Recognition Mode</span>
+          <div class="segmented" id="mode-switcher" role="group" aria-labelledby="mode-group-label">
+            <button type="button" class="seg-btn active" data-mode="ai_isl" aria-pressed="true">ISL AI (A–Z, 1–9)</button>
+            <button type="button" class="seg-btn" data-mode="alphabet" aria-pressed="false">Alphabet</button>
+            <button type="button" class="seg-btn" data-mode="numbers" aria-pressed="false">Numbers</button>
+            <button type="button" class="seg-btn" data-mode="sentence" aria-pressed="false">Sentence (Rules)</button>
           </div>
         </div>
 
         <div class="toolbar-group">
-          <span class="toolbar-label">Voice Language</span>
-          <div class="segmented" id="lang-switcher" role="tablist">
-            <button type="button" class="seg-btn active" data-lang="English">English</button>
-            <button type="button" class="seg-btn" data-lang="Hindi">हिन्दी Hindi</button>
-            <button type="button" class="seg-btn" data-lang="Tamil">தமிழ் Tamil</button>
+          <span class="toolbar-label" id="lang-group-label">Speech Voice (English + Built-in HI/TA Phrases)</span>
+          <div class="segmented" id="lang-switcher" role="group" aria-labelledby="lang-group-label">
+            <button type="button" class="seg-btn active" data-lang="English" aria-pressed="true">English</button>
+            <button type="button" class="seg-btn" data-lang="Hindi" aria-pressed="false">हिन्दी Hindi</button>
+            <button type="button" class="seg-btn" data-lang="Tamil" aria-pressed="false">தமிழ் Tamil</button>
           </div>
         </div>
       </div>
@@ -183,25 +190,39 @@
         <!-- Left Card: Camera Feed + Live AI Telemetry -->
         <div class="fx fx-camera zv">
           <div class="fsh-bar">
-            <div class="dots"><span></span><span></span><span></span></div>
+            <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
             <div class="fsh-title">Live Camera &amp; MediaPipe ROI</div>
             <div class="fsh-actions">
-              <span class="mini-pill" id="fps-badge">0 FPS</span>
+              <button type="button" class="mini-btn" id="cam-mode-btn" title="Switch between local server webcam and browser webcam">Server Cam</button>
+              <span class="mini-pill tabular" id="fps-badge">0 FPS</span>
               <button type="button" class="mini-btn" id="camera-toggle-btn">Pause Cam</button>
             </div>
           </div>
 
           <div class="camera-stage" id="camera-stage">
+            <div class="cam-reticle" aria-hidden="true">
+              <span class="reticle-c tl"></span>
+              <span class="reticle-c tr"></span>
+              <span class="reticle-c bl"></span>
+              <span class="reticle-c br"></span>
+            </div>
             <img id="video-feed" src="/api/video_feed" alt="Live ISL Recognition Webcam Feed" />
+            <video id="browser-video" autoplay playsinline muted hidden></video>
+            <canvas id="overlay-canvas" aria-hidden="true" hidden></canvas>
             <div class="camera-offline" id="camera-offline" hidden>
-              <div class="offline-icon">📷</div>
+              <div class="offline-icon" aria-hidden="true">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </div>
               <strong id="camera-offline-title">Camera Paused or Unavailable</strong>
-              <p id="camera-offline-msg">Click "Start Cam" above or test any ISL photo on the right.</p>
+              <p id="camera-offline-msg">Click "Start Cam" above or test an ISL hand photo on the right.</p>
               <button type="button" class="zb primary-grad" id="camera-retry-btn">Start Camera</button>
             </div>
 
-            <div class="live-overlay-badge" id="live-gesture-pill">
-              <span class="pulse-ring"></span>
+            <div class="live-overlay-badge" id="live-gesture-pill" role="status" aria-live="polite">
+              <span class="pulse-ring" aria-hidden="true"></span>
               <span id="live-gesture-text">Waiting for hands...</span>
             </div>
           </div>
@@ -209,7 +230,7 @@
           <!-- Top-3 Probabilities -->
           <div class="topk-panel">
             <div class="topk-header">
-              <span>Pretrained ViT Top-3 Confidence</span>
+              <span>Top-3 Model Scores</span>
               <span class="source-tag" id="source-tag">Hemg/Indian-sign-language-classification</span>
             </div>
             <div class="topk-bars" id="topk-bars">
@@ -223,29 +244,33 @@
           <!-- Sentence Formation & TTS Card -->
           <div class="fx zv">
             <div class="card-top">
-              <span class="zt-tag">CONTINUOUS BUFFER</span>
-              <span class="elapsed-label" id="elapsed-label">0.0s / 10.0s</span>
+              <span class="zt-tag">TIMED BUFFER</span>
+              <span class="elapsed-label tabular" id="elapsed-label">0.0s / 10.0s</span>
             </div>
-            <h3 class="card-h">Sentence &amp; Speech Output</h3>
+            <h3 class="card-h">Sequence &amp; Speech Output</h3>
 
-            <div class="progress-track">
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="record-progress-bar">
               <div class="progress-fill" id="record-progress-fill"></div>
             </div>
 
-            <div class="output-display" id="output-display">
+            <div class="output-display" id="output-display" role="status" aria-live="polite">
               Waiting for gestures...
             </div>
 
-            <div class="chips-row" id="confirmed-chips">
+            <div class="chips-row" id="confirmed-chips" aria-label="Confirmed gestures">
               <span class="chip-placeholder">Confirmed sign sequence will appear here</span>
             </div>
 
-            <div class="btn-row">
+            <div class="btn-row primary-actions">
               <button type="button" class="zb primary-grad" id="record-btn">
                 <span id="record-btn-label">▶ Start Recording</span>
               </button>
               <button type="button" class="zb" id="speak-btn">🔊 Speak</button>
-              <button type="button" class="zb o" id="clear-btn">Clear</button>
+            </div>
+            <div class="btn-row secondary-actions">
+              <button type="button" class="zb o btn-compact" id="undo-btn" title="Remove last confirmed gesture">⌫ Undo</button>
+              <button type="button" class="zb o btn-compact" id="copy-btn" title="Copy output text">📋 Copy</button>
+              <button type="button" class="zb o btn-compact" id="clear-btn">Clear</button>
             </div>
           </div>
 
@@ -253,19 +278,30 @@
           <div class="fx zv">
             <div class="card-top">
               <span class="zt-tag">INSTANT PHOTO TEST</span>
-              <span class="mini-pill" id="image-hands-badge">Ready</span>
+              <div class="fsh-actions">
+                <span class="mini-pill" id="image-hands-badge">Ready</span>
+                <button type="button" class="mini-btn" id="clear-image-btn" hidden>Clear Photo</button>
+              </div>
             </div>
             <h3 class="card-h">Upload ISL Image</h3>
 
-            <label class="dropzone" id="image-dropzone" for="image-file-input">
-              <input type="file" id="image-file-input" accept="image/*" hidden />
+            <label class="dropzone" id="image-dropzone" for="image-file-input" tabindex="0" role="button" aria-label="Upload an ISL hand sign image for classification">
+              <input type="file" id="image-file-input" accept="image/jpeg,image/png,image/webp,image/bmp" hidden />
               <div class="dropzone-content" id="dropzone-content">
-                <span class="drop-icon">🖼️</span>
+                <span class="drop-icon" aria-hidden="true">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <polyline points="21 15 16 10 5 21"></polyline>
+                  </svg>
+                </span>
                 <strong>Drop an ISL hand sign photo here</strong>
-                <small>or click to browse (.jpg, .png, .webp)</small>
+                <small>or press Enter / click to browse (.jpg, .png, .webp, max 5 MB)</small>
               </div>
-              <img id="uploaded-preview" class="uploaded-preview" alt="Annotated prediction preview" hidden />
+              <img id="uploaded-preview" class="uploaded-preview" alt="Annotated hand detection and ViT prediction preview" hidden />
             </label>
+
+            <div class="image-warning" id="image-warning-box" role="alert" hidden></div>
 
             <div class="image-result-box" id="image-result-box" hidden>
               <div>
@@ -273,7 +309,7 @@
                 <strong class="res-label" id="image-pred-label">—</strong>
               </div>
               <div class="res-conf-wrap">
-                <span class="res-conf" id="image-pred-conf">0%</span>
+                <span class="res-conf tabular" id="image-pred-conf">0%</span>
                 <small id="image-pred-top3"></small>
               </div>
             </div>
@@ -283,7 +319,7 @@
     </section>
 
     <!-- Supported Signs & Guide Section -->
-    <section class="zs container" id="guide">
+    <section class="zs container" id="guide" data-section="guide">
       <div class="section-head zh">
         <span class="eyebrow">SIGN DICTIONARY</span>
         <h2 class="section-title">
@@ -291,19 +327,23 @@
           <span class="wd"><i>ISL</i></span>
           <span class="wd"><i>vocabulary.</i></span>
         </h2>
-        <p class="section-desc">Browse the 35 pretrained Vision Transformer classes plus built-in daily phrases and numbers.</p>
+        <p class="section-desc">Browse the 35 static Vision Transformer classes (1–9, A–Z) plus the rule-based fallback vocabulary. Click any card to hear it.</p>
       </div>
 
       <div class="lbx zv">
         <div class="lbx-head">
-          <div class="segmented" id="guide-tabs">
-            <button type="button" class="seg-btn active" data-guide="ai_isl">ISL AI (35)</button>
-            <button type="button" class="seg-btn" data-guide="sentence">Daily Phrases</button>
-            <button type="button" class="seg-btn" data-guide="alphabet">Alphabets (A–Z)</button>
-            <button type="button" class="seg-btn" data-guide="numbers">Numbers</button>
+          <div class="segmented" id="guide-tabs" role="group" aria-label="Dictionary category filter">
+            <button type="button" class="seg-btn active" data-guide="ai_isl" aria-pressed="true">ISL AI (35)</button>
+            <button type="button" class="seg-btn" data-guide="sentence" aria-pressed="false">Rule Phrases</button>
+            <button type="button" class="seg-btn" data-guide="alphabet" aria-pressed="false">Alphabets (A–Z)</button>
+            <button type="button" class="seg-btn" data-guide="numbers" aria-pressed="false">Numbers</button>
           </div>
-          <div class="search-pill-wrap">
-            <input type="search" id="guide-search" class="search-pill" placeholder="Search a letter, number, or phrase..." />
+          <div class="guide-tools">
+            <div class="search-pill-wrap">
+              <label for="guide-search" class="sr-only">Search signs</label>
+              <input type="search" id="guide-search" class="search-pill" placeholder="Search a letter, number, or phrase..." />
+            </div>
+            <span class="mini-pill tabular" id="guide-count" aria-live="polite">0 signs</span>
           </div>
         </div>
 
@@ -311,15 +351,14 @@
       </div>
     </section>
 
-    <!-- Architecture Cards (Liquid Lavender Glass) -->
-    <section class="zs container" id="architecture">
+    <!-- Architecture Cards -->
+    <section class="zs container" id="architecture" data-section="architecture">
       <div class="section-head zh">
-        <span class="eyebrow">PIPELINE &amp; STANDARDS</span>
+        <span class="eyebrow">PIPELINE &amp; LIMITATIONS</span>
         <h2 class="section-title">
-          <span class="wd"><i>Engineered</i></span>
-          <span class="wd"><i>for</i></span>
-          <span class="wd"><i>real-time</i></span>
-          <span class="wd"><i>clarity.</i></span>
+          <span class="wd"><i>Transparent</i></span>
+          <span class="wd"><i>local</i></span>
+          <span class="wd"><i>pipeline.</i></span>
         </h2>
       </div>
 
@@ -330,11 +369,11 @@
             <span class="fc-chip">✦ COMPUTER VISION</span>
           </div>
           <h3>MediaPipe 2-Hand ROI</h3>
-          <p>Tracks up to 2 hands simultaneously (42 3D landmarks) and computes a padded square crop around both hands—essential for two-handed ISL signs.</p>
+          <p>Tracks up to 2 hands (42 3D landmarks) and crops a square Region of Interest around detected hands before classification. Camera frames stay in memory only.</p>
           <ul class="step-list">
-            <li><span>01</span> Landmark smoothing &amp; finger states</li>
-            <li><span>02</span> Clean unannotated crop extraction</li>
-            <li><span>03</span> IS 16333 camera validation</li>
+            <li><span>01</span> Landmark smoothing &amp; finger geometry</li>
+            <li><span>02</span> Unannotated raw hand crop</li>
+            <li><span>03</span> Brightness &amp; frame checks</li>
           </ul>
         </article>
 
@@ -343,33 +382,33 @@
             <span class="fc-num">02</span>
             <span class="fc-chip">✦ HUGGING FACE VIT</span>
           </div>
-          <h3>Pretrained ViT-Base</h3>
-          <p>Runs <code>Hemg/Indian-sign-language-classification</code> locally via PyTorch &amp; Transformers with automatic CPU/CUDA detection and zero training required.</p>
+          <h3>Pretrained Static ViT</h3>
+          <p>Uses <code>Hemg/Indian-sign-language-classification</code> locally (CPU or CUDA) for 35 static classes (1–9, A–Z). Dynamic continuous ISL sentence translation is not modeled by this ViT.</p>
           <ul class="step-list">
-            <li><span>01</span> 35 ISL classes (1–9, A–Z)</li>
+            <li><span>01</span> 35 static ISL classes (1–9, A–Z)</li>
             <li><span>02</span> Mode-aware logit filtering</li>
-            <li><span>03</span> Temporal frame stabilization</li>
+            <li><span>03</span> Offline rule-based fallback</li>
           </ul>
         </article>
 
         <article class="fc zv">
           <div class="fc-head">
             <span class="fc-num">03</span>
-            <span class="fc-chip">✦ ACCESSIBILITY</span>
+            <span class="fc-chip">✦ SPEECH &amp; LOGS</span>
           </div>
-          <h3>Sentence &amp; Multi-TTS</h3>
-          <p>Converts confirmed gesture sequences into grammatical sentences and speaks them aloud in English, Hindi, or Tamil with CSV session logging.</p>
+          <h3>Timed Buffer &amp; Local TTS</h3>
+          <p>Confirms held gestures after a hold/release threshold and speaks outputs in English or built-in Hindi/Tamil phrases. Only text summaries are written to local CSV logs.</p>
           <ul class="step-list">
-            <li><span>01</span> 10-second continuous buffer</li>
-            <li><span>02</span> English, Hindi &amp; Tamil audio</li>
-            <li><span>03</span> IS 13252 safety audit trail</li>
+            <li><span>01</span> 10s timed buffer with pause reset</li>
+            <li><span>02</span> Single-playback speech routing</li>
+            <li><span>03</span> Local CSV logs in data/logs/</li>
           </ul>
         </article>
       </div>
     </section>
 
     <!-- Recent Session Logs -->
-    <section class="zs container" id="logs">
+    <section class="zs container" id="logs" data-section="logs">
       <div class="section-head zh">
         <span class="eyebrow">SESSION TELEMETRY</span>
         <h2 class="section-title">
@@ -386,24 +425,27 @@
           <span>Output</span>
         </div>
         <div id="logs-list" class="zo-body">
-          <div class="zo-empty">No recognitions recorded in this session yet. Start recording or upload an image above!</div>
+          <div class="zo-empty">No recognitions recorded in this session yet. Start recording or upload an image above.</div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Pro Footer -->
+  <!-- Floating Non-Blocking Toast -->
+  <div class="studio-toast" id="studio-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Footer -->
   <footer class="dh-pro-footer">
     <div class="container footer-grid">
       <div class="footer-brand">
         <div class="brand">
-          <span class="brand-name">SIGN HARBOUR®</span>
-          <span class="brand-badge">ISL AI</span>
+          <span class="brand-name">SIGN HARBOUR</span>
+          <span class="brand-badge">ISL Prototype</span>
         </div>
-        <p>College AI Project for real-time Indian Sign Language recognition, powered by MediaPipe &amp; Hugging Face Vision Transformers.</p>
+        <p>Assistive Indian Sign Language prototype for educational and demonstration use. Does not replace a qualified ISL interpreter; verify important messages directly.</p>
         <div class="dh-pf-status-pill" id="footer-status-pill">
-          <span class="status-dot"></span>
-          <span>All Systems Operational</span>
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Local Server Mode</span>
         </div>
       </div>
 
@@ -423,18 +465,18 @@
       </div>
 
       <div class="footer-col">
-        <h4>Standards</h4>
-        <span>IS 13252 Safety</span>
-        <span>IS 16333 Camera</span>
-        <span>Multi-Lang TTS</span>
+        <h4>Privacy &amp; Scope</h4>
+        <span>Loopback default (127.0.0.1)</span>
+        <span>No camera frames saved</span>
+        <span>Built-in HI/TA phrase map</span>
       </div>
     </div>
 
     <div class="container footer-bottom">
       <div class="footer-badges">
-        <span class="dh-pf-badge">Pretrained ViT-Base</span>
+        <span class="dh-pf-badge">Pretrained ViT (35 Static Classes)</span>
         <span class="dh-pf-badge">FastAPI + OpenCV</span>
-        <span class="dh-pf-badge">Made for ISL Accessibility</span>
+        <span class="dh-pf-badge">Assistive Prototype</span>
       </div>
       <a href="#hero" class="zl">Back to Top ↑</a>
     </div>

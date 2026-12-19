@@ -47,6 +47,16 @@ MODE_SENTENCE = "sentence"
 MODE_ALPHABET = "alphabet"
 MODE_NUMBERS = "numbers"
 
+# Web Server & Upload Limits
+DEFAULT_HOST = os.getenv("ISL_HOST", "127.0.0.1")
+DEFAULT_PORT = int(os.getenv("ISL_PORT", "8000"))
+CLOUD_MODE = os.getenv("ISL_CLOUD_MODE", "False").lower() in ("true", "1", "t") or bool(os.getenv("SPACE_ID", ""))
+ISL_API_TOKEN = os.getenv("ISL_API_TOKEN", "").strip()
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(5 * 1024 * 1024)))
+MAX_IMAGE_WIDTH = int(os.getenv("MAX_IMAGE_WIDTH", "4096"))
+MAX_IMAGE_HEIGHT = int(os.getenv("MAX_IMAGE_HEIGHT", "4096"))
+MAX_IMAGE_PIXELS = int(os.getenv("MAX_IMAGE_PIXELS", str(12 * 1000 * 1000)))
+
 # Hugging Face Pretrained ISL Model Settings
 HF_ISL_MODEL_ID = os.getenv("HF_ISL_MODEL_ID", "Hemg/Indian-sign-language-classification")
 HF_CONFIDENCE_THRESHOLD = float(os.getenv("HF_CONFIDENCE_THRESHOLD", "0.45"))
@@ -118,17 +128,17 @@ SAFETY_LOG_FILE = os.path.join(LOGS_DIR, "safety_audit.log")
 SAFETY_LOG_MAX_SIZE = 10 * 1024 * 1024  # 10 MB
 SAFETY_LOG_BACKUP_COUNT = 5
 
-# Compliance Metadata
+# Safety & Camera Check Metadata (prototype helpers; not formal certification)
 COMPLIANCE_STANDARDS = [
-    "IS 13252 - Information Technology Equipment Safety",
-    "IS 16333 - Camera-based Systems for Assistive Technology (Ready)"
+    "Local input validation and resource-cleanup helpers (prototype)",
+    "Camera initialization and brightness/contrast check helpers (prototype)"
 ]
 
-# Pastebin API Configuration
-ENABLE_PASTEBIN = os.getenv("ENABLE_PASTEBIN", "True").lower() in ("true", "1", "t")
+# Pastebin API Configuration (Explicit opt-in only; disabled by default)
+ENABLE_PASTEBIN = os.getenv("ENABLE_PASTEBIN", "False").lower() in ("true", "1", "t")
 
-PASTEBIN_API_KEY = os.getenv("PASTEBIN_API_KEY", "KuOOMbHTMqDTZqgrTmiL_8ipZ0yGvMOo")
-PASTEBIN_USER_KEY = os.getenv("PASTEBIN_USER_KEY", None)
+PASTEBIN_API_KEY = os.getenv("PASTEBIN_API_KEY", "").strip()
+PASTEBIN_USER_KEY = os.getenv("PASTEBIN_USER_KEY", "").strip() or None
 
 # Privacy Settings: 0=public, 1=unlisted, 2=private
 PASTEBIN_PRIVATE = int(os.getenv("PASTEBIN_PRIVATE", "1"))

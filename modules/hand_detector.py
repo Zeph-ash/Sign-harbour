@@ -113,8 +113,8 @@ class HandDetector:
             (5, 9), (9, 13), (13, 17)
         ]
         
-    def detect(self, frame):
-        """Detect hands and extract landmarks."""
+    def detect(self, frame, smooth: bool = True):
+        """Detect hands and extract landmarks. Set smooth=False for standalone images."""
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
         results = self.hand_landmarker.detect(mp_image)
@@ -134,8 +134,8 @@ class HandDetector:
                 # Extract landmarks
                 landmarks = self._extract_landmarks(hand_landmarks)
                 
-                # Smooth landmarks
-                if idx < 2:
+                # Smooth landmarks only for continuous video streams
+                if smooth and idx < 2:
                     landmarks = self._smooth_landmarks(landmarks, idx)
                 
                 # Calculate features with accurate finger detection

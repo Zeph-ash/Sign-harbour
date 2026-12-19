@@ -1,17 +1,52 @@
 """
-Tests for Hugging Face pretrained ISL classifier integration and hybrid GestureRecognizer.
+Offline deterministic tests for HFISLClassifier ROI cropping, logit filtering,
+and GestureRecognizer AI integration (no network or model weight downloads).
 """
 
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
+
 import numpy as np
-from PIL import Image
+import torch
 
 import config
-from modules.hf_isl_classifier import HFISLClassifier
 from modules.gesture_recognizer import GestureRecognizer
+from modules.hf_isl_classifier import HFISLClassifier
 
 
-class TestHFISLClassifier(unittest.TestCase):
+class FakeProcessor:
+    def __call__(self, images, return_tensors="pt"):
+        return {"pixel_values": torch.zeros((1, 3, 224, 224), dtype=torch.float32)}
+
+
+class FakeViTModel:
+    def __init__(self):
+        # Classes: 0 -> "1", 1 -> "2", 2 -> "A", 3 -> "B"
+        self.config = SimpleNamespace(id2label={0: "1", 1: "2", 2: "A", 3: "B"})
+        # Highest logit on index 1 ("2"), second highest on index 2 ("A")
+        self._logits = torch.tensor([[0.1, 4.0, 2.5, 0.2]], dtype=torch.float32)
+
+    def to(self, _device):
+        return self
+
+    def eval(self):
+        return self
+
+    def __call__(self, **kwargs):
+        return SimpleNamespace(logits=self._logits)
+
+
+class TestHFISLClassifierOffline(unittest.TestCase):
+    def _make_loaded_classifier(self):
+        clf = HFISLClassifier(model_id=config.HF_ISL_MODEL_ID)
+        clf._torch = torch
+        clf.device = "cpu"
+        clf.processor = FakeProcessor()
+        clf.model = FakeViTModel()
+        clf.is_ready = True
+        return clf
+
     def test_compute_hands_bbox_two_hands(self):
         """Verify combined bounding box covers both hands for two-handed ISL signs."""
         hands_data = [
@@ -31,41 +66,42 @@ class TestHFISLClassifier(unittest.TestCase):
         self.assertGreaterEqual(y1, 0)
         self.assertLessEqual(x2, 640)
         self.assertLessEqual(y2, 480)
-        # Should encompass both hands (0.2*640=128 to 0.6*640=384)
         self.assertLessEqual(x1, 128)
         self.assertGreaterEqual(x2, 384)
 
-    def test_pretrained_model_loads_and_predicts(self):
-        """Load Hemg/Indian-sign-language-classification and run inference on a dummy frame."""
-        clf = HFISLClassifier(model_id=config.HF_ISL_MODEL_ID)
-        loaded = clf.load()
-        self.assertTrue(loaded, f"Model failed to load: {clf.load_error}")
-        self.assertTrue(clf.is_ready)
+    def test_load_uses_mocked_transformers_offline(self):
+        """Verify load() handles local_files_only without hitting network."""
+        clf = HFISLClassifier(model_id="mock/model")
+        fake_proc = FakeProcessor()
+        fake_mod = FakeViTModel()
 
-        # Synthetic 224x224 RGB image
+        with patch("transformers.AutoImageProcessor.from_pretrained", return_value=fake_proc) as p_mock, \
+             patch("transformers.AutoModelForImageClassification.from_pretrained", return_value=fake_mod) as m_mock:
+            self.assertTrue(clf.load())
+            self.assertTrue(clf.is_ready)
+            p_mock.assert_called_once_with("mock/model", local_files_only=True)
+            m_mock.assert_called_once_with("mock/model", local_files_only=True)
+
+    def test_predict_filters_alphabet_and_numbers(self):
+        """Verify filter_type cleanly isolates letters vs digits."""
+        clf = self._make_loaded_classifier()
         dummy_bgr = np.full((300, 300, 3), 128, dtype=np.uint8)
+
         res_all = clf.predict_from_frame(dummy_bgr)
-        self.assertIsNotNone(res_all)
-        self.assertIn("label", res_all)
-        self.assertGreater(res_all["confidence"], 0.0)
-        self.assertLessEqual(res_all["confidence"], 1.0)
+        self.assertEqual(res_all["label"], "2")
         self.assertEqual(len(res_all["top_k"]), 3)
 
-        # Filtered alphabet prediction
         res_alpha = clf.predict_from_frame(dummy_bgr, filter_type="alphabet")
-        self.assertIsNotNone(res_alpha)
+        self.assertEqual(res_alpha["label"], "A")
         self.assertTrue(res_alpha["label"].isalpha())
 
-        # Filtered number prediction
         res_num = clf.predict_from_frame(dummy_bgr, filter_type="numbers")
-        self.assertIsNotNone(res_num)
+        self.assertEqual(res_num["label"], "2")
         self.assertTrue(res_num["label"].isdigit())
 
-    def test_hybrid_recognizer_with_pretrained_model(self):
+    def test_hybrid_recognizer_with_injected_classifier(self):
         """Ensure GestureRecognizer integrates with HFISLClassifier in ai_isl mode."""
-        clf = HFISLClassifier(model_id=config.HF_ISL_MODEL_ID)
-        self.assertTrue(clf.load(), f"Model failed to load: {clf.load_error}")
-
+        clf = self._make_loaded_classifier()
         recognizer = GestureRecognizer(hf_classifier=clf)
         recognizer.set_mode("ai_isl")
 
@@ -87,14 +123,11 @@ class TestHFISLClassifier(unittest.TestCase):
                 },
             }
         ]
-        # Run 3 frames to satisfy stabilization
-        out = None
-        for _ in range(3):
-            out = recognizer.recognize(mock_hands, raw_frame=dummy_bgr)
-
-        self.assertIsNotNone(out)
+        out = recognizer.recognize(mock_hands, raw_frame=dummy_bgr)
         self.assertEqual(out["mode"], "ai_isl")
-        self.assertIn("bbox", out)
+        self.assertEqual(out["source"], "huggingface_vit")
+        self.assertEqual(out["gesture"], "2")
+        self.assertIsNotNone(out["bbox"])
 
 
 if __name__ == "__main__":

@@ -1,57 +1,32 @@
-# Project Walkthrough: ISL Recognition System Improvements
+# Project Walkthrough: ISL Recognition System
 
-## 🎯 Objectives Completed
+## Overview
 
-1.  **BIS Compliance (IS 13252 & IS 16333)**
-    *   Implemented safety monitoring, resource management, and audit logging.
-    *   Added camera system safety checks and frame quality validation.
-    *   Created `modules/bis_compliance.py` and updated `config.py`.
+This prototype combines MediaPipe two-hand tracking (`hand_landmarker.task`), a pretrained Hugging Face Vision Transformer (`Hemg/Indian-sign-language-classification`), timed gesture buffering, and local speech synthesis behind a FastAPI web studio (with a legacy CustomTkinter desktop option via `--desktop`).
 
-2.  **Robust Gesture Detection**
-    *   **Geometric Ratio Logic**: Replaced angle-based detection with "Tip-to-Wrist vs Knuckle-to-Wrist" ratios. This makes detection accurate even if the hand is tilted or rotated.
-    *   **Fuzzy Matching**: Added tolerance for small variations (e.g., thumb slightly loose in a fist).
-    *   **Visual Debugging**: Added on-screen text (e.g., `TIMRP`) to show exactly which fingers the system detects as open.
+## Key Implemented Modules
 
-3.  **Verification**
-    *   Created unit tests (`tests/test_detection.py`) to mathematically verify detection logic.
-    *   Verified that gestures are recognized correctly regardless of hand position.
+1. **Hand Tracking & Safety Helpers**
+   * `modules/hand_detector.py`: Uses MediaPipe Tasks to extract up to 2 hands (21 landmarks per hand), applies exponential smoothing, and calculates finger extension states via tip-to-wrist ratios.
+   * `modules/bis_compliance.py`: Provides prototype input validation, resource cleanup tracking, frame brightness/contrast checks, and local audit logging in `data/logs/safety_audit.log` (not formal certification).
 
-## 🚀 How to Run
+2. **Hybrid Recognition (`modules/hf_isl_classifier.py` & `modules/gesture_recognizer.py`)**
+   * **Pretrained ViT (`ai_isl`, `alphabet`, `numbers`)**: Computes a square bounding-box crop around detected hands on an unannotated frame and classifies 35 static ISL classes (`1–9`, `A–Z`).
+   * **Rule Fallback (`sentence`, offline fallback)**: Uses finger-extension patterns, orientation disambiguation (e.g., `G` vs `L` for `TI___`, `H`/`U`/`V` for `_IM__`), and two-hand closing motion for `SCHOOL`. Ambiguous two-hand open poses return unknown (`None`) rather than triggering false emergency alerts.
 
-### 1. Start the Application
-```bash
-python3 main.py
-```
+3. **Timed Buffer & Speech (`modules/sentence_former.py` & `modules/tts_engine.py`)**
+   * `SentenceFormer`: Uses a 10-second buffer with `GESTURE_HOLD_TIME` and `PAUSE_THRESHOLD` so held signs do not repeat continuously, while intentional repetitions after a release/pause are recorded, and timeout runs independently of hand detection.
+   * `TTSEngine`: Serializes speech jobs cleanly and uses an exact built-in phrase dictionary for Hindi and Tamil (falling back to English when a phrase is unmapped).
 
-### 2. Verify Compliance
-On startup, you will see the BIS compliance banner:
-```text
-============================================================
-ISL Recognition System - BIS Compliant
-============================================================
-Standards Implemented:
-  ✓ IS 13252 - IT Equipment Safety
-  ✓ IS 16333 - Camera Systems (Ready)
-============================================================
-```
+4. **Web Studio (`web/server.py` & `web/static/`)**
+   * Local-first FastAPI server bound to `127.0.0.1` by default, with single-owner camera thread shutdown, chunked/dimension-validated image uploads (`/api/predict-image`), and an accessible HTML/CSS/JS frontend.
 
-### 3. Check Gesture Detection
-*   Hold your hand in front of the camera.
-*   **Green Dots** on fingertips = Finger is Open.
-*   **Red Dots** on fingertips = Finger is Closed.
-*   Try gestures like "HELLO" (Open Palm) and "YES" (Fist) to see the recognition update.
+## Running & Testing
 
-## 📂 Key Files
+```powershell
+# Start local web studio
+.venv\Scripts\python.exe main.py
 
-*   `modules/bis_compliance.py`: Core safety and compliance logic.
-*   `modules/hand_detector.py`: Improved geometric finger detection.
-*   `modules/gesture_recognizer.py`: Fuzzy pattern matching logic.
-*   `tests/test_detection.py`: Unit tests for verification.
-*   `data/logs/safety_audit.log`: Log of all compliance-related events.
-
-## 🧪 Running Tests
-
-To verify the logic yourself:
-```bash
-PYTHONPATH=. python3 tests/test_detection.py
+# Run offline automated test suite
+.venv\Scripts\python.exe -m pytest -q
 ```
