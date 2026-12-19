@@ -12,3 +12,7 @@ __pycache__/
 data/logs/*.csv
 data/logs/*.log
 data/logs/compliance_report.txt
+
+# Exported Space binaries (uploaded directly to Hugging Face Spaces LFS)
+*.onnx
+hf-space/models/hand_landmarker.task
