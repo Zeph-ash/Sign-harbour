@@ -135,3 +135,4 @@ isl-recognition-project/
 
 - Pretrained ISL Vision Transformer model: [`Hemg/Indian-sign-language-classification`](https://huggingface.co/Hemg/Indian-sign-language-classification)
 - Base MediaPipe & TTS scaffolding adapted from [`ABDULMUNAFZ/Indian-Sign-Language-Recognition-System`](https://github.com/ABDULMUNAFZ/Indian-Sign-Language-Recognition-System)
+This entier project is to promotw sign language
